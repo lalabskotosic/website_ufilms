@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>U-FILMS Account</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body data-page="account" class="dashboard-body">
+  <header class="dashboard-top">
+    <div class="container-fluid dash-nav">
+      <a class="logo brand-logo dashboard-brand" href="dashboard.html">
+        <img src="Images/U-FILMS-LOGO.png" alt="U-FILMS logo">
+        <span>U-FILMS</span>
+      </a>
+      <div class="dash-actions">
+        <div class="lang-menu" data-lang-menu>
+          <button class="lang-trigger" type="button" data-lang-trigger aria-expanded="false" aria-label="Choose language">
+            <i class="bi bi-translate" aria-hidden="true"></i>
+            <span data-lang-current>English</span>
+            <i class="bi bi-chevron-down" aria-hidden="true"></i>
+          </button>
+          <div class="lang-dropdown hidden" data-lang-dropdown>
+            <button type="button" data-lang-option="en">English</button>
+            <button type="button" data-lang-option="fil">Filipino</button>
+            <button type="button" data-lang-option="es">Spanish</button>
+          </div>
+        </div>
+        <button class="nav-btn notice-btn" data-notice-btn aria-label="Notifications">
+          <i class="bi bi-bell"></i>
+          <span data-notice-count aria-hidden="true">3</span>
+        </button>
+        <a class="nav-btn icon-only" href="dashboard.html" aria-label="Back to Dashboard" title="Back">
+          <i class="bi bi-arrow-left"></i>
+        </a>
+        <button class="nav-btn icon-only signout-btn" data-signout aria-label="Sign out" title="Sign out">
+          <i class="bi bi-box-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container account-main account-layout">
+    <aside class="account-sidebar account-card">
+      <h3><i class="bi bi-sliders"></i> Account Menu</h3>
+      <div class="profile-switcher" data-profile-switcher></div>
+      <div class="profile-new-row">
+        <input type="text" placeholder="New profile name" data-profile-create-input>
+        <button class="btn btn-dark" data-profile-create-btn>Create</button>
+      </div>
+      <button class="account-nav-btn active" data-account-tab="overview"><i class="bi bi-person-circle"></i> Account</button>
+      <button class="account-nav-btn" data-account-tab="mylist"><i class="bi bi-bookmark-heart"></i> My List</button>
+      <button class="account-nav-btn" data-account-tab="settings"><i class="bi bi-gear"></i> Settings</button>
+      <button class="account-nav-btn" data-account-tab="help"><i class="bi bi-question-circle"></i> Help</button>
+    </aside>
+
+    <section class="account-content">
+      <article class="account-card" data-tab-panel="overview">
+        <p class="account-kicker"><i class="bi bi-star-fill"></i> MEMBER DETAILS</p>
+        <h1>Account Overview</h1>
+        <div class="profile-header">
+          <div class="profile-avatar" data-profile-avatar>
+            <img src="Images/batman.jpeg" alt="Profile avatar" data-profile-avatar-img>
+          </div>
+          <div class="profile-meta">
+            <label for="profileNameInput">Profile Name</label>
+            <div class="profile-name-row">
+              <input id="profileNameInput" type="text" data-profile-name-input placeholder="Enter profile name">
+              <button class="btn btn-dark" data-profile-name-save>Save</button>
+            </div>
+            <div class="avatar-picker" aria-label="Choose avatar">
+              <button type="button" class="avatar-choice is-active" data-avatar-choice="Images/batman.jpeg" aria-label="Batman">
+                <img src="Images/batman.jpeg" alt="">
+              </button>
+              <button type="button" class="avatar-choice" data-avatar-choice="Images/avatar-boy.svg" aria-label="Boy avatar">
+                <img src="Images/avatar-boy.svg" alt="">
+              </button>
+              <button type="button" class="avatar-choice" data-avatar-choice="Images/avatar-girl.svg" aria-label="Girl avatar">
+                <img src="Images/avatar-girl.svg" alt="">
+              </button>
+            </div>
+            <div class="avatar-theme-row">
+              <button class="avatar-theme theme-1" data-avatar-theme="theme-1" title="Theme 1"></button>
+              <button class="avatar-theme theme-2" data-avatar-theme="theme-2" title="Theme 2"></button>
+              <button class="avatar-theme theme-3" data-avatar-theme="theme-3" title="Theme 3"></button>
+              <button class="avatar-theme theme-4" data-avatar-theme="theme-4" title="Theme 4"></button>
+              <button class="avatar-theme theme-5" data-avatar-theme="theme-5" title="Theme 5"></button>
+            </div>
+            <small class="muted" data-profile-name-msg></small>
+          </div>
+        </div>
+        <div class="account-row"><span>Email</span><strong data-account-email>...</strong></div>
+        <div class="account-row"><span>Current Plan</span><strong data-account-plan>Loading...</strong></div>
+        <div class="account-row"><span>Member Since</span><strong data-account-created>Loading...</strong></div>
+        <div class="account-actions">
+          <button class="btn btn-dark" data-account-action="change-plan">Change Plan</button>
+          <button class="btn btn-dark" data-account-action="manage-devices">Manage Devices</button>
+        </div>
+      </article>
+
+      <article class="account-card hidden" data-tab-panel="membership">
+        <p class="account-kicker"><i class="bi bi-credit-card"></i> PLAN & BILLING</p>
+        <h2>Membership</h2>
+        <div class="account-row"><span>Plan Name</span><strong data-account-plan-copy>Loading...</strong></div>
+        <div class="account-row"><span>Billing Cycle</span><strong data-account-billing-cycle>Monthly</strong></div>
+        <div class="account-row"><span>Streaming Quality</span><strong data-account-quality>Based on selected plan</strong></div>
+        <div class="account-row"><span>Next Billing Date</span><strong data-account-next-billing>-</strong></div>
+        <div class="plan-badge-row">
+          <span class="plan-badge">No contracts</span>
+          <span class="plan-badge">Cancel anytime</span>
+          <span class="plan-badge">HD/4K ready</span>
+        </div>
+        <div class="account-actions">
+          <button class="btn btn-dark" data-account-action="change-plan">Change Plan</button>
+        </div>
+      </article>
+
+      <article class="account-card hidden" data-tab-panel="security">
+        <p class="account-kicker"><i class="bi bi-shield-check"></i> PROTECTION</p>
+        <h2>Security</h2>
+        <div class="account-row"><span>Password</span><strong>Magic link sign-in</strong></div>
+        <div class="account-row"><span>Email Verification</span><strong data-security-email-status>Enabled</strong></div>
+        <div class="account-row"><span>Login Alerts</span><strong data-security-login-alert>Status: On</strong></div>
+        <div class="account-row"><span>Recent Sign-in</span><strong data-account-last-signin>Now</strong></div>
+        <div class="account-actions">
+          <button class="btn btn-dark" data-security-toggle-email>Toggle Email Verification</button>
+          <button class="btn btn-dark" data-security-toggle-alerts>Toggle Login Alerts</button>
+        </div>
+        <div class="security-card">
+          <i class="bi bi-shield-check"></i>
+          <div>
+            <h4>Account secured</h4>
+            <p>Your account is currently protected with email-based sign in and verification.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="account-card hidden" data-tab-panel="devices">
+        <p class="account-kicker"><i class="bi bi-hdd"></i> ACCESS & DEVICES</p>
+        <h2>Devices</h2>
+        <ul class="device-list">
+          <li data-device-item><i class="bi bi-laptop"></i> Laptop / PC Web <span class="device-state">Active now</span></li>
+          <li data-device-item><i class="bi bi-phone"></i> Mobile App <span class="device-state">Recent login</span></li>
+          <li data-device-item><i class="bi bi-tv"></i> Smart TV <span class="device-state">Last week</span></li>
+        </ul>
+        <div class="account-actions">
+          <button class="btn btn-dark" data-account-action="refresh-devices">Refresh devices</button>
+          <button class="btn btn-dark" data-account-action="signout-other">Sign out all devices</button>
+        </div>
+      </article>
+
+      <article class="account-card hidden" data-tab-panel="mylist">
+        <p class="account-kicker"><i class="bi bi-bookmark-heart-fill"></i> SAVED TITLES</p>
+        <h2>My List</h2>
+        <div class="mylist-grid" data-account-mylist></div>
+      </article>
+
+      <article class="account-card hidden" data-tab-panel="settings">
+        <p class="account-kicker"><i class="bi bi-gear-fill"></i> PROFILE SETTINGS</p>
+        <h2>Settings</h2>
+        <div class="account-row"><span>Active Profile</span><strong data-active-profile-label>Main Profile</strong></div>
+        <div class="account-row"><span>Autoplay</span><strong data-profile-setting-autoplay>On</strong></div>
+        <div class="account-row"><span>Preferred Language</span><strong data-profile-setting-language>English</strong></div>
+        <div class="account-actions">
+          <button class="btn btn-dark" data-setting-toggle-autoplay>Toggle Autoplay</button>
+          <button class="btn btn-dark" data-setting-cycle-language>Cycle Language</button>
+        </div>
+      </article>
+
+      <article class="account-card hidden" data-tab-panel="help">
+        <p class="account-kicker"><i class="bi bi-life-preserver"></i> SUPPORT</p>
+        <h2>Help</h2>
+        <div class="stack">
+          <p class="muted">Need help with playback, profiles, or account settings? Use the options below.</p>
+          <a href="home.html#faq" class="watch-inline-link">Open FAQ</a>
+          <a href="mailto:support@ufilms.local" class="watch-inline-link">Contact Support</a>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>

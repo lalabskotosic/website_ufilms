@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>U-FILMS Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body data-page="content" data-view="home" class="dashboard-body">
+  <aside class="dash-side-rail">
+    <nav class="rail-links">
+      <a href="dashboard.html" class="is-active" title="Home" aria-label="Home"><i class="bi bi-house-door"></i></a>
+      <a href="#" data-search-btn title="Search" aria-label="Search"><i class="bi bi-search"></i></a>
+      <a href="paintings.html" title="Paintings" aria-label="Paintings"><i class="bi bi-palette"></i></a>
+      <a href="awarded-films.html" title="Awarded Films" aria-label="Awarded Films"><i class="bi bi-trophy"></i></a>
+      <a href="my-list.html" title="My List" aria-label="My List"><i class="bi bi-collection-play"></i></a>
+      <a href="account.html" title="Account" aria-label="Account"><img src="Images/batman.jpeg" alt="" class="rail-avatar" data-nav-avatar></a>
+    </nav>
+  </aside>
+  <nav class="dash-bottom-dock" aria-label="Bottom navigation">
+    <a href="dashboard.html" title="Home"><i class="bi bi-house-door"></i><span>Home</span></a>
+    <a href="#" data-search-btn title="Search"><i class="bi bi-search"></i><span>Search</span></a>
+    <a href="paintings.html" title="Paintings"><i class="bi bi-palette"></i><span>Paintings</span></a>
+    <a href="awarded-films.html" title="Awarded Films"><i class="bi bi-trophy"></i><span>Awarded</span></a>
+    <a href="my-list.html" title="My List"><i class="bi bi-collection-play"></i><span>My List</span></a>
+    <a href="account.html" title="Account"><img src="Images/batman.jpeg" alt="" class="dock-avatar" data-nav-avatar><span>Account</span></a>
+  </nav>
+  <header class="dashboard-top">
+    <div class="container-fluid dash-nav">
+      <a class="logo brand-logo dashboard-brand" href="dashboard.html">
+        <img src="Images/U-FILMS-LOGO.png" alt="U-FILMS logo">
+        <span>U-FILMS</span>
+      </a>
+      <nav class="dash-links">
+        <a href="dashboard.html">Home</a>
+        <a href="paintings.html">Paintings</a>
+        <a href="awarded-films.html">Awarded Films</a>
+        <a href="dashboard.html#new">New</a>
+        <a href="my-list.html">My List</a>
+      </nav>
+      <div class="dash-actions">
+        <div class="lang-menu" data-lang-menu>
+          <button class="lang-trigger" type="button" data-lang-trigger aria-expanded="false" aria-label="Choose language">
+            <i class="bi bi-translate" aria-hidden="true"></i>
+            <span data-lang-current>English</span>
+            <i class="bi bi-chevron-down" aria-hidden="true"></i>
+          </button>
+          <div class="lang-dropdown hidden" data-lang-dropdown>
+            <button type="button" data-lang-option="en">English</button>
+            <button type="button" data-lang-option="fil">Filipino</button>
+            <button type="button" data-lang-option="es">Spanish</button>
+          </div>
+        </div>
+        <button class="nav-btn notice-btn" data-notice-btn aria-label="Notifications">
+          <i class="bi bi-bell"></i>
+          <span data-notice-count aria-hidden="true">3</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section id="home" class="dash-hero" data-watch-featured data-title="Gentle Giant" data-poster="Images/Gentle.png">
+    <div class="container hero-inner">
+      <div class="hero-content-wrapper">
+        <p class="hero-kicker">U-FILMS ORIGINAL</p>
+        <h1>Gentle Giant</h1>
+        <p class="hero-copy">A heartwarming adventure where strength, courage, and friendship grow in the heart of the forest.</p>
+        <div class="dash-hero-meta">
+          <span><i class="bi bi-badge-4k"></i>4K Master</span>
+          <span><i class="bi bi-stars"></i>Editor's Pick</span>
+          <span><i class="bi bi-clock-history"></i>1h 55m</span>
+        </div>
+        <div class="featured-buttons">
+          <button class="btn-play"><i class="bi bi-play-fill"></i> Play</button>
+          <button class="btn-mylist"><i class="bi bi-plus-lg"></i> My List</button>
+          <button class="btn-info"><i class="bi bi-info-circle"></i></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="dash-main">
+    <div class="container-fluid rows-shell">
+    <section id="movies" class="dash-row">
+      <div class="row-head"><h2>Popular Now</h2><a href="#">See all</a></div>
+      <div class="row-wrap">
+        <button class="row-arrow left" data-row-left="Popular"><i class="bi bi-chevron-left"></i></button>
+        <div class="row-track" data-row="Popular"></div>
+        <button class="row-arrow right" data-row-right="Popular"><i class="bi bi-chevron-right"></i></button>
+      </div>
+    </section>
+
+    <section id="series" class="dash-row">
+      <div class="row-head"><h2>Action</h2><a href="#">See all</a></div>
+      <div class="row-wrap">
+        <button class="row-arrow left" data-row-left="Action"><i class="bi bi-chevron-left"></i></button>
+        <div class="row-track" data-row="Action"></div>
+        <button class="row-arrow right" data-row-right="Action"><i class="bi bi-chevron-right"></i></button>
+      </div>
+    </section>
+
+    <section class="dash-row">
+      <div class="row-head"><h2>Drama</h2><a href="#">See all</a></div>
+      <div class="row-wrap">
+        <button class="row-arrow left" data-row-left="Drama"><i class="bi bi-chevron-left"></i></button>
+        <div class="row-track" data-row="Drama"></div>
+        <button class="row-arrow right" data-row-right="Drama"><i class="bi bi-chevron-right"></i></button>
+      </div>
+    </section>
+
+    <section id="new" class="dash-row">
+      <div class="row-head"><h2>Sci-Fi</h2><a href="#">See all</a></div>
+      <div class="row-wrap">
+        <button class="row-arrow left" data-row-left="Sci-Fi"><i class="bi bi-chevron-left"></i></button>
+        <div class="row-track" data-row="Sci-Fi"></div>
+        <button class="row-arrow right" data-row-right="Sci-Fi"><i class="bi bi-chevron-right"></i></button>
+      </div>
+    </section>
+
+    <section class="dash-row">
+      <div class="row-head"><h2>Documentary</h2><a href="#">See all</a></div>
+      <div class="row-wrap">
+        <button class="row-arrow left" data-row-left="Documentary"><i class="bi bi-chevron-left"></i></button>
+        <div class="row-track" data-row="Documentary"></div>
+        <button class="row-arrow right" data-row-right="Documentary"><i class="bi bi-chevron-right"></i></button>
+      </div>
+    </section>
+
+    <section id="mylist" class="dash-row">
+      <div class="row-head"><h2>My List</h2><a href="#">See all</a></div>
+      <div class="row-wrap">
+        <button class="row-arrow left" data-row-left="My List"><i class="bi bi-chevron-left"></i></button>
+        <div class="row-track" data-row="My List"></div>
+        <button class="row-arrow right" data-row-right="My List"><i class="bi bi-chevron-right"></i></button>
+      </div>
+    </section>
+    </div>
+  </main>
+
+  <section class="search-overlay hidden" data-search-overlay>
+    <div class="search-panel">
+      <div class="search-head">
+        <h3>Search</h3>
+        <button class="nav-btn icon-only" data-search-close><i class="bi bi-x-lg"></i></button>
+      </div>
+      <input type="text" placeholder="Search movies, categories, or tags..." data-search-input-modal>
+      <select data-search-category>
+        <option value="">All categories</option>
+        <option value="Awarded">Awarded</option>
+        <option value="Best Films">Best Films</option>
+        <option value="Painting">Painting</option>
+        <option value="Action">Action</option>
+        <option value="Drama">Drama</option>
+        <option value="Sci-Fi">Sci-Fi</option>
+      </select>
+      <div class="search-suggestions">
+        <button class="mini-btn" data-suggest="Popular">Popular</button>
+        <button class="mini-btn" data-suggest="Awarded">Awarded</button>
+        <button class="mini-btn" data-suggest="Best Films">Best Films</button>
+        <button class="mini-btn" data-suggest="Painting">Painting</button>
+        <button class="mini-btn" data-suggest="Action">Action</button>
+        <button class="mini-btn" data-suggest="Drama">Drama</button>
+        <button class="mini-btn" data-suggest="Sci-Fi">Sci-Fi</button>
+        <button class="mini-btn" data-suggest="Documentary">Documentary</button>
+      </div>
+      <div class="search-results-grid" data-search-results></div>
+    </div>
+  </section>
+
+  <section class="notice-panel hidden" data-notice-panel>
+    <div class="notice-head">
+      <h3>Notifications</h3>
+      <button class="nav-btn icon-only" data-notice-close><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="notice-list" data-notice-list>
+      <article class="notice-item"><strong>New upload:</strong> "Midnight Brush" added to Paintings.</article>
+      <article class="notice-item"><strong>Awarded:</strong> "Skyline Protocol" is trending this week.</article>
+      <article class="notice-item"><strong>Recommendation:</strong> 5 new films match your list.</article>
+    </div>
+    <button class="btn btn-dark" data-notice-read>Mark all as read</button>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>

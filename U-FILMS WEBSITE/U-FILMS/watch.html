@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Watch - U-FILMS</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body data-page="watch" class="watch-page">
+  <header class="watch-top">
+    <button class="go-back-btn" onclick="window.location.href='dashboard.html'"><i class="bi bi-chevron-left"></i> Back</button>
+    <h1 data-watch-title>Now Playing</h1>
+    <div class="watch-top-brand">U-FILMS Cinema</div>
+  </header>
+
+  <main class="container">
+    <section class="player-shell" data-player-shell>
+      <div class="player-frame">
+        <button class="player-settings-btn" data-player-settings-btn><i class="bi bi-sliders"></i></button>
+        <div class="player-settings-menu hidden" data-player-settings-menu>
+          <label>Speed</label>
+          <select data-player-speed>
+            <option value="0.75">0.75x</option>
+            <option value="1" selected>1x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="2">2x</option>
+          </select>
+        </div>
+        <div class="watermark-overlay" data-watermark-overlay>
+          <img src="Images/U-FILMS-LOGO.png" alt="U-FILMS watermark" class="watermark-logo">
+        </div>
+        <video class="watch-video" data-watch-video controls poster="https://images.unsplash.com/photo-1489599099827-2e6bad219ff7?w=900">
+          <source src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" type="video/mp4">
+        </video>
+      </div>
+    </section>
+
+    <section class="watch-layout">
+      <article class="watch-main">
+        <div class="watch-social-strip">
+          <button class="social-btn facebook" data-share="facebook"><i class="bi bi-facebook"></i></button>
+          <button class="social-btn x" data-share="x"><i class="bi bi-twitter-x"></i></button>
+          <button class="social-btn whatsapp" data-share="whatsapp"><i class="bi bi-whatsapp"></i></button>
+          <button class="social-btn messenger" data-share="messenger"><i class="bi bi-messenger"></i></button>
+          <button class="social-btn reddit" data-share="reddit"><i class="bi bi-reddit"></i></button>
+          <button class="social-btn telegram" data-share="telegram"><i class="bi bi-telegram"></i></button>
+        </div>
+        <div class="watch-headline">
+          <img class="watch-thumb" data-watch-thumb src="https://images.unsplash.com/photo-1489599099827-2e6bad219ff7?w=260" alt="Poster">
+          <div>
+            <h2 data-watch-title-main>Now Playing</h2>
+            <div class="watch-meta-badges">
+              <span class="badge-dark">Trailer</span>
+              <span class="badge-dark">HD</span>
+              <span class="badge-imdb">Official Rating: <strong data-watch-rating>0.0</strong></span>
+            </div>
+          </div>
+        </div>
+        <div class="featured-buttons">
+          <button class="btn-play" data-play-main><i class="bi bi-play-fill"></i> Continue Watching</button>
+          <button class="btn-mylist"><i class="bi bi-plus-lg"></i> My List</button>
+          <button class="btn-info"><i class="bi bi-info-circle"></i></button>
+          <button class="btn-vote" data-vote="like"><i class="bi bi-hand-thumbs-up"></i> Like</button>
+          <button class="btn-vote" data-vote="dislike"><i class="bi bi-hand-thumbs-down"></i> Dislike</button>
+        </div>
+        <h2>About</h2>
+        <p data-watch-description>A thrilling adventure following a group of explorers on their quest to discover ancient mysteries hidden deep in uncharted territories.</p>
+        <div class="info-row"><span class="info-label">Release:</span><span class="info-value" data-watch-release>2026-01-01</span></div>
+        <div class="info-row"><span class="info-label">Genre:</span><span class="info-value" data-watch-genre>Action, Adventure, Drama</span></div>
+        <div class="info-row"><span class="info-label">Duration:</span><span class="info-value" data-watch-duration>1h 55m</span></div>
+        <div class="info-row"><span class="info-label">Country:</span><span class="info-value">Philippines</span></div>
+        <div class="watch-link-stack">
+          <a href="#" class="watch-inline-link">Watch <span data-watch-title-link>this title</span> online</a>
+          <a href="#" class="watch-inline-link">Where to watch <span data-watch-title-link-2>this title</span></a>
+          <a href="#" class="watch-inline-link">More details and similar movies</a>
+        </div>
+      </article>
+
+      <aside class="watch-side">
+        <h3>You may also like</h3>
+        <div class="similar-grid" data-similar-grid></div>
+      </aside>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>

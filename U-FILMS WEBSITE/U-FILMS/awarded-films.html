@@ -84,7 +84,7 @@
   <main class="dash-main">
     <div class="container-fluid rows-shell">
       <section class="dash-row">
-        <div class="row-head"><h2>Awarded Films</h2></div>
+        <div class="row-head"><h2 data-i18n="Awarded">Awarded Films</h2></div>
         <div class="row-wrap">
           <button class="row-arrow left" data-row-left="Awarded"><i class="bi bi-chevron-left"></i></button>
           <div class="row-track" data-row="Awarded"></div>
@@ -93,6 +93,49 @@
       </section>
     </div>
   </main>
+
+  <section class="search-overlay hidden" data-search-overlay>
+    <div class="search-panel">
+      <div class="search-head">
+        <h3>Search</h3>
+        <button class="nav-btn icon-only" data-search-close><i class="bi bi-x-lg"></i></button>
+      </div>
+      <input type="text" placeholder="Search movies, categories, or tags..." data-search-input-modal>
+      <select data-search-category>
+        <option value="">All categories</option>
+        <option value="Awarded">Awarded</option>
+        <option value="Best Films">Best Films</option>
+        <option value="Painting">Painting</option>
+        <option value="Action">Action</option>
+        <option value="Drama">Drama</option>
+        <option value="Sci-Fi">Sci-Fi</option>
+      </select>
+      <div class="search-suggestions">
+        <button class="mini-btn" data-suggest="Popular">Popular</button>
+        <button class="mini-btn" data-suggest="Awarded">Awarded</button>
+        <button class="mini-btn" data-suggest="Best Films">Best Films</button>
+        <button class="mini-btn" data-suggest="Painting">Painting</button>
+        <button class="mini-btn" data-suggest="Action">Action</button>
+        <button class="mini-btn" data-suggest="Drama">Drama</button>
+        <button class="mini-btn" data-suggest="Sci-Fi">Sci-Fi</button>
+        <button class="mini-btn" data-suggest="Documentary">Documentary</button>
+      </div>
+      <div class="search-results-grid" data-search-results></div>
+    </div>
+  </section>
+
+  <section class="notice-panel hidden" data-notice-panel>
+    <div class="notice-head">
+      <h3>Notifications</h3>
+      <button class="nav-btn icon-only" data-notice-close><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="notice-list" data-notice-list>
+      <article class="notice-item"><strong>New upload:</strong> "Midnight Brush" added to Paintings.</article>
+      <article class="notice-item"><strong>Awarded:</strong> "Skyline Protocol" is trending this week.</article>
+      <article class="notice-item"><strong>Recommendation:</strong> 5 new films match your list.</article>
+    </div>
+    <button class="btn btn-dark" data-notice-read>Mark all as read</button>
+  </section>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>

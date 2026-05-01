@@ -3,8 +3,31 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 const DISABLE_MAGIC_LINK = true; // TEMP: avoids email rate limits during development
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  global: { headers: { 'apikey': SUPABASE_ANON_KEY } },
+  db: { schema: 'public' }
 });
+
+// === COMMENT SYSTEM - CRITICAL: Define getCurrentUser EARLY so it's available to all functions ===
+// This MUST be at the top level, BEFORE any page wiring functions run
+window.getCurrentUser = async function getCurrentUser() {
+  try {
+    // Try real Supabase auth first
+    const { data: { user } } = await supabaseClient.auth.getUser();
+    if (user) return user;
+  } catch (e) {
+    // Ignore auth errors, fall back to dev session
+  }
+  
+  // Fall back to dev session for development
+  if (DISABLE_MAGIC_LINK) {
+    const devSession = JSON.parse(localStorage.getItem("devSession") || "null");
+    if (devSession?.user) {
+      return devSession.user;
+    }
+  }
+  return null;
+};
 
 let cachedFilms = [];
 let activeProfileId = "default";
@@ -27,6 +50,72 @@ const fallbackFilms = [
 function normalizeCategory(value) {
   return (value || "").toLowerCase().replace(/[_\s]+/g, " ").trim();
 }
+
+function escapeHtml(str) {
+  if (!str) return "";
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+// Toast notification function
+
+
+// --- Ensure language picker is initialized after all scripts and DOM are ready ---
+window.addEventListener("DOMContentLoaded", () => {
+  setTimeout(() => {
+    wireLanguagePicker();
+    console.log("Language picker initialized");
+    // Add z-index to dropdown for safety
+    const dropdown = document.querySelector('[data-lang-dropdown]');
+    if (dropdown) dropdown.style.zIndex = 9999;
+  }, 0);
+});
+function showToast(message, duration = 3000) {
+  // Remove existing toast if any
+  const existingToast = document.querySelector(".toast-notification");
+  if (existingToast) existingToast.remove();
+  
+  const toast = document.createElement("div");
+  toast.className = "toast-notification";
+  toast.textContent = message;
+  toast.style.cssText = `
+    position: fixed;
+    bottom: 100px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #e50914;
+    color: white;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    z-index: 1000;
+    animation: toastSlideUp 0.3s ease-out;
+  `;
+  document.body.appendChild(toast);
+  
+  setTimeout(() => {
+    toast.style.animation = "toastFadeOut 0.3s ease-out";
+    setTimeout(() => toast.remove(), 300);
+  }, duration);
+}
+
+// Add toast animations
+const toastStyle = document.createElement("style");
+toastStyle.textContent = `
+  @keyframes toastSlideUp {
+    from { opacity: 0; transform: translateX(-50%) translateY(20px); }
+    to { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
+  @keyframes toastFadeOut {
+    from { opacity: 1; transform: translateX(-50%) translateY(0); }
+    to { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+  }
+`;
+document.head.appendChild(toastStyle);
 
 function resolvePoster(film) {
   const rawPoster = (film?.poster_url || "").trim();
@@ -81,10 +170,10 @@ function saveProfiles(userKey, profiles) {
 
 async function syncProfilesFromDb(session) {
   if (!session?.user?.id) return;
-  const userKey = getUserKey(session);
+    const userKey = getUserKey(session); // Get the user key from the session
   try {
     const { data, error } = await supabaseClient
-      .from("user_profiles_profiles")
+        .from("user_profiles")
       .select("id,name,avatar_url,is_active")
       .eq("user_id", session.user.id)
       .order("created_at", { ascending: true });
@@ -451,70 +540,135 @@ function wireSectionMotion() {
   sections.forEach((section) => observer.observe(section));
 }
 
+// Global translation dictionary
+const i18nDictionary = {
+  en: {
+    signIn: "Sign In",
+    heroKicker: "U-FILMS EXPERIENCE",
+    heroTitle: "Watch Films Made by IAD Students",
+    heroSub: "Feel every scene with a more immersive, modern streaming experience.",
+    heroSub2: "Ready to watch? Enter your email to create or restart your membership.",
+    getStarted: "Get Started",
+    emailPlaceholder: "Email address",
+    trendingNow: "Trending Now",
+    reasonsTitle: "More Reasons to Join",
+    faqTitle: "Frequently Asked Questions",
+    proofKicker: "BUILT FOR STUDENT CREATORS",
+    proofTitle: "A premium showcase for original IAD stories",
+    proofBody: "Discover curated films, animations, and behind-the-scenes content in one cinematic home built for your school community.",
+    chip1: "Originals",
+    chip2: "Campus Premieres",
+    chip3: "Creator Profiles",
+    "Popular": "Popular",
+    "Action": "Action",
+    "Drama": "Drama",
+    "Sci-Fi": "Sci-Fi",
+    "Documentary": "Documentary",
+    "My List": "My List",
+    "Awarded": "Awarded",
+    "Painting": "Painting",
+    heroCopy: "A heartwarming adventure where strength, courage, and friendship grow in the heart of the forest.",
+    Play: "Play",
+    "See all": "See all"
+  },
+  fil: {
+    signIn: "Mag Sign In",
+    heroKicker: "U-FILMS EXPERIENCE",
+    heroTitle: "Manood ng mga Pelikulang Gawa ng IAD Students",
+    heroSub: "Damhin ang bawat eksena sa mas immersive at modernong streaming experience.",
+    heroSub2: "Handa nang manood? Ilagay ang email para gumawa o ibalik ang membership mo.",
+    getStarted: "Magsimula",
+    emailPlaceholder: "Email address",
+    trendingNow: "Trending Ngayon",
+    reasonsTitle: "Higit Pang Dahilan Para Sumali",
+    faqTitle: "Mga Madalas Itanong",
+    proofKicker: "GINAWA PARA SA STUDENT CREATORS",
+    proofTitle: "Premium na tahanan para sa original na IAD stories",
+    proofBody: "Tumuklas ng curated films, animations, at behind-the-scenes content sa isang cinematic home para sa school community.",
+    chip1: "Originals",
+    chip2: "Campus Premieres",
+    chip3: "Creator Profiles",
+    "Popular": "Popular",
+    "Action": "Aksyon",
+    "Drama": "Drama",
+    "Sci-Fi": "Sci-Fi",
+    "Documentary": "Dokumentaryo",
+    "My List": "Aking Listahan",
+    "Awarded": "Mga Gantimpala",
+    "Painting": "Pintura",
+    heroCopy: "Isang nakakaw ng pusong adventure kung saan ang lakas, tapang, at pagkakaibigan ay lumalago sa puso ng kagubatan.",
+    Play: "I-play",
+    "See all": "Tingnan lahat"
+  },
+  es: {
+    signIn: "Iniciar sesion",
+    heroKicker: "EXPERIENCIA U-FILMS",
+    heroTitle: "Mira Peliculas Hechas por Estudiantes de IAD",
+    heroSub: "Siente cada escena con una experiencia de streaming mas inmersiva y moderna.",
+    heroSub2: "Listo para ver? Ingresa tu correo para crear o reiniciar tu membresia.",
+    getStarted: "Comenzar",
+    emailPlaceholder: "Correo electronico",
+    trendingNow: "Tendencias",
+    reasonsTitle: "Mas Razones Para Unirte",
+    faqTitle: "Preguntas Frecuentes",
+    proofKicker: "HECHO PARA CREADORES ESTUDIANTILES",
+    proofTitle: "Un escaparate premium para historias originales de IAD",
+    proofBody: "Descubre peliculas, animaciones y contenido behind-the-scenes en un hogar cinematografico para tu comunidad escolar.",
+    chip1: "Originales",
+    chip2: "Estrenos del Campus",
+    chip3: "Perfiles de Creadores",
+    "Popular": "Popular",
+    "Action": "Accion",
+    "Drama": "Drama",
+    "Sci-Fi": "Ciencia Ficcion",
+    "Documentary": "Documental",
+    "My List": "Mi Lista",
+    "Awarded": "Premiados",
+    "Painting": "Pintura",
+    heroCopy: "Una aventura conmovedora donde la fuerza, el coraje y la amistad crecen en el corazón del bosque.",
+    Play: "Reproducir",
+    "See all": "Ver todo"
+  }
+};
+
+// Global function to apply translations
+function applyTranslations(lang) {
+  const copy = i18nDictionary[lang] || i18nDictionary.en;
+  
+  // Translate all elements with data-i18n attribute
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.dataset.i18n;
+    if (copy[key]) {
+      el.textContent = copy[key];
+    }
+  });
+  
+  // Translate placeholders
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    const key = el.dataset.i18nPlaceholder;
+    if (copy[key]) el.setAttribute("placeholder", copy[key]);
+  });
+  
+  // Translate dashboard row titles
+  document.querySelectorAll(".row-head h2[data-i18n]").forEach((header) => {
+    const key = header.dataset.i18n;
+    if (copy[key]) {
+      header.textContent = copy[key];
+    }
+  });
+}
+
 function wireLanguagePicker() {
   const langMenu = document.querySelector("[data-lang-menu]");
   const trigger = document.querySelector("[data-lang-trigger]");
   const dropdown = document.querySelector("[data-lang-dropdown]");
   const currentLabel = document.querySelector("[data-lang-current]");
   const options = Array.from(document.querySelectorAll("[data-lang-option]"));
-  if (!langMenu || !trigger || !dropdown || !currentLabel || !options.length) return;
-
-  const dictionary = {
-    en: {
-      signIn: "Sign In",
-      heroKicker: "U-FILMS EXPERIENCE",
-      heroTitle: "Watch Films Made by IAD Students",
-      heroSub: "Feel every scene with a more immersive, modern streaming experience.",
-      heroSub2: "Ready to watch? Enter your email to create or restart your membership.",
-      getStarted: "Get Started",
-      emailPlaceholder: "Email address",
-      trendingNow: "Trending Now",
-      reasonsTitle: "More Reasons to Join",
-      faqTitle: "Frequently Asked Questions",
-      proofKicker: "BUILT FOR STUDENT CREATORS",
-      proofTitle: "A premium showcase for original IAD stories",
-      proofBody: "Discover curated films, animations, and behind-the-scenes content in one cinematic home built for your school community.",
-      chip1: "Originals",
-      chip2: "Campus Premieres",
-      chip3: "Creator Profiles"
-    },
-    fil: {
-      signIn: "Mag Sign In",
-      heroKicker: "U-FILMS EXPERIENCE",
-      heroTitle: "Manood ng mga Pelikulang Gawa ng IAD Students",
-      heroSub: "Damhin ang bawat eksena sa mas immersive at modernong streaming experience.",
-      heroSub2: "Handa nang manood? Ilagay ang email para gumawa o ibalik ang membership mo.",
-      getStarted: "Magsimula",
-      emailPlaceholder: "Email address",
-      trendingNow: "Trending Ngayon",
-      reasonsTitle: "Higit Pang Dahilan Para Sumali",
-      faqTitle: "Mga Madalas Itanong",
-      proofKicker: "GINAWA PARA SA STUDENT CREATORS",
-      proofTitle: "Premium na tahanan para sa original na IAD stories",
-      proofBody: "Tumuklas ng curated films, animations, at behind-the-scenes content sa isang cinematic home para sa school community.",
-      chip1: "Originals",
-      chip2: "Campus Premieres",
-      chip3: "Creator Profiles"
-    },
-    es: {
-      signIn: "Iniciar sesion",
-      heroKicker: "EXPERIENCIA U-FILMS",
-      heroTitle: "Mira Peliculas Hechas por Estudiantes de IAD",
-      heroSub: "Siente cada escena con una experiencia de streaming mas inmersiva y moderna.",
-      heroSub2: "Listo para ver? Ingresa tu correo para crear o reiniciar tu membresia.",
-      getStarted: "Comenzar",
-      emailPlaceholder: "Correo electronico",
-      trendingNow: "Tendencias",
-      reasonsTitle: "Mas Razones Para Unirte",
-      faqTitle: "Preguntas Frecuentes",
-      proofKicker: "HECHO PARA CREADORES ESTUDIANTILES",
-      proofTitle: "Un escaparate premium para historias originales de IAD",
-      proofBody: "Descubre peliculas, animaciones y contenido behind-the-scenes en un hogar cinematografico para tu comunidad escolar.",
-      chip1: "Originales",
-      chip2: "Estrenos del Campus",
-      chip3: "Perfiles de Creadores"
-    }
-  };
+  
+  if (!langMenu || !trigger || !dropdown || !currentLabel || !options.length) {
+    console.log("Language picker: Missing elements", { langMenu: !!langMenu, trigger: !!trigger, dropdown: !!dropdown, currentLabel: !!currentLabel, optionsLength: options.length });
+    return;
+  }
 
   const languageNames = {
     en: "English",
@@ -522,34 +676,27 @@ function wireLanguagePicker() {
     es: "Spanish"
   };
 
-  const applyLanguage = (lang) => {
-    const copy = dictionary[lang] || dictionary.en;
-    document.querySelectorAll("[data-i18n]").forEach((el) => {
-      const key = el.dataset.i18n;
-      if (copy[key]) el.textContent = copy[key];
-    });
-    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
-      const key = el.dataset.i18nPlaceholder;
-      if (copy[key]) el.setAttribute("placeholder", copy[key]);
-    });
-    currentLabel.textContent = languageNames[lang] || languageNames.en;
-  };
 
   const saved = localStorage.getItem("ufilmsLang") || "en";
-  const initialLang = saved in dictionary ? saved : "en";
-  applyLanguage(initialLang);
+  const initialLang = saved in i18nDictionary ? saved : "en";
+  applyTranslations(initialLang);
+  currentLabel.textContent = languageNames[initialLang] || languageNames.en;
 
   trigger.addEventListener("click", (event) => {
+    console.log("Language trigger clicked");
     event.stopPropagation();
-    dropdown.classList.toggle("hidden");
-    trigger.setAttribute("aria-expanded", String(!dropdown.classList.contains("hidden")));
+    // Always remove .hidden to force show
+    dropdown.classList.remove("hidden");
+    trigger.setAttribute("aria-expanded", "true");
+    console.log("Dropdown class list after click:", dropdown.className);
   });
 
   options.forEach((option) => {
     option.addEventListener("click", () => {
       const lang = option.dataset.langOption || "en";
       localStorage.setItem("ufilmsLang", lang);
-      applyLanguage(lang);
+      applyTranslations(lang);
+      currentLabel.textContent = languageNames[lang] || languageNames.en;
       dropdown.classList.add("hidden");
       trigger.setAttribute("aria-expanded", "false");
     });
@@ -728,6 +875,159 @@ function goWatch(title, poster, video = "") {
   window.location.href = `watch.html?${params.toString()}`;
 }
 
+async function loadTrendingMovies() {
+  const trendingGrid = document.querySelector("[data-trending-grid]");
+  if (!trendingGrid) return;
+  
+  // Fetch movies from database (same as dashboard)
+  let films = fallbackFilms;
+  try {
+    const { data, error } = await supabaseClient.from("films").select("title,category,poster_url,video_url,description").order("created_at", { ascending: false }).limit(60);
+    if (!error && Array.isArray(data) && data.length) {
+      films = data;
+    }
+  } catch (err) {
+    console.error("Films fetch error:", err);
+  }
+  
+  // Get Popular category movies (same as dashboard)
+  const popularFilms = films.filter((film) => {
+    const c = normalizeCategory(film?.category);
+    return c.includes("movie") || c.includes("popular") || !c;
+  }).slice(0, 10);
+  
+  // Render trending movies
+  if (popularFilms.length === 0) {
+    trendingGrid.innerHTML = "<p class='muted'>No trending movies available.</p>";
+    return;
+  }
+  
+  trendingGrid.innerHTML = popularFilms.map((film, index) => {
+    const poster = resolvePoster(film);
+    const video = resolveVideoUrl(film);
+    const description = film.description || "No description available.";
+    return `
+      <article class="trend-item js-tilt-card trend-card-3d" data-title="${film.title}" data-poster="${poster}" data-video="${video}" data-description="${description.replace(/"/g, '&quot;')}">
+        <div class="trend-item-wrapper">
+          <img src="${poster}" alt="${film.title}">
+          <div class="trend-overlay">
+            <div class="trend-number">${index + 1}</div>
+            <div class="trend-actions">
+              <button class="action-btn" title="More Info" data-action="info" data-title="${film.title}" data-description="${description.replace(/"/g, '&quot;')}">
+                <i class="bi bi-info-circle-fill"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join("");
+  
+  // Bind click events for info button
+  trendingGrid.querySelectorAll("[data-action='info']").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const title = btn.dataset.title || "";
+      const description = btn.dataset.description || "No description available.";
+      showMovieInfo(title, description);
+    });
+  });
+  
+  // Also allow clicking the card to show info
+  trendingGrid.querySelectorAll(".trend-item").forEach((item) => {
+    item.addEventListener("click", (e) => {
+      if (e.target.closest("[data-action]")) return;
+      const title = item.dataset.title || "";
+      const description = item.dataset.description || "No description available.";
+      showMovieInfo(title, description);
+    });
+  });
+}
+
+function showMovieInfo(title, description) {
+  // Create a modal for movie info
+  const existingModal = document.querySelector(".movie-info-modal");
+  if (existingModal) existingModal.remove();
+  
+  const modal = document.createElement("div");
+  modal.className = "movie-info-modal";
+  modal.innerHTML = `
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <button class="modal-close">&times;</button>
+      <h2>${title}</h2>
+      <p>${description}</p>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  
+  // Add styles
+  modal.style.cssText = `
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  `;
+  
+  const backdrop = modal.querySelector(".modal-backdrop");
+  backdrop.style.cssText = `
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.8);
+  `;
+  
+  const content = modal.querySelector(".modal-content");
+  content.style.cssText = `
+    position: relative;
+    background: #1a1a2e;
+    padding: 30px;
+    border-radius: 12px;
+    max-width: 500px;
+    width: 90%;
+    color: white;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  `;
+  
+  const closeBtn = modal.querySelector(".modal-close");
+  closeBtn.style.cssText = `
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    background: none;
+    border: none;
+    color: white;
+    font-size: 28px;
+    cursor: pointer;
+  `;
+  
+  const titleEl = content.querySelector("h2");
+  titleEl.style.cssText = `
+    margin: 0 0 15px 0;
+    color: #e50914;
+  `;
+  
+  const descEl = content.querySelector("p");
+  descEl.style.cssText = `
+    line-height: 1.6;
+    color: #ccc;
+  `;
+  
+  // Close handlers
+  closeBtn.addEventListener("click", () => modal.remove());
+  backdrop.addEventListener("click", () => modal.remove());
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") modal.remove();
+  });
+}
+
 function updateMyListStorage() {
   localStorage.setItem(currentMyListStorageKey, JSON.stringify([...myListSet]));
 }
@@ -772,8 +1072,13 @@ function bindMovieInteractions(scope = document) {
       e.stopPropagation();
       const title = btn.dataset.title || "";
       if (!title) return;
-      if (myListSet.has(title)) myListSet.delete(title);
-      else myListSet.add(title);
+      if (myListSet.has(title)) {
+        myListSet.delete(title);
+        showToast(`"${title}" removed from My List`);
+      } else {
+        myListSet.add(title);
+        showToast(`"${title}" added to My List`);
+      }
       updateMyListStorage();
       renderRows(cachedFilms);
     });
@@ -995,6 +1300,10 @@ async function wireContentPage() {
   wireDashboardNavigation();
   wireContentFilters(view);
 
+  // Re-apply language translation after content loads
+  const savedLang = localStorage.getItem("ufilmsLang") || "en";
+  applyTranslations(savedLang);
+
   if (view === "paintings") {
     const target = document.querySelector('[data-row="Painting"]');
     if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1008,7 +1317,8 @@ async function wireContentPage() {
     if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  document.querySelectorAll("[data-watch-featured], .btn-play").forEach((el) => {
+  // Featured hero click - only data-watch-featured triggers watch page
+  document.querySelectorAll("[data-watch-featured]").forEach((el) => {
     el.addEventListener("click", () => {
       const title = document.querySelector("[data-watch-featured]")?.dataset.title || "Featured";
       const poster = document.querySelector("[data-watch-featured]")?.dataset.poster || "";
@@ -1019,12 +1329,29 @@ async function wireContentPage() {
 
   const heroMyListBtn = document.querySelector(".btn-mylist");
   if (heroMyListBtn) {
-    heroMyListBtn.addEventListener("click", () => {
+    // Initialize button state based on whether title is in My List
+    const featuredTitle = document.querySelector("[data-watch-featured]")?.dataset.title || "Gentle Giant";
+    if (myListSet.has(featuredTitle)) {
+      heroMyListBtn.classList.add("in-list");
+      heroMyListBtn.innerHTML = '<i class="bi bi-check2"></i> In My List';
+    }
+    
+    heroMyListBtn.addEventListener("click", (e) => {
+      e.stopPropagation(); // Prevent bubbling to hero section
       const title = document.querySelector("[data-watch-featured]")?.dataset.title || "Featured";
-      if (myListSet.has(title)) myListSet.delete(title);
-      else myListSet.add(title);
+      if (myListSet.has(title)) {
+        myListSet.delete(title);
+        heroMyListBtn.classList.remove("in-list");
+        heroMyListBtn.innerHTML = '<i class="bi bi-plus-lg"></i> My List';
+        showToast(`"${title}" removed from My List`);
+      } else {
+        myListSet.add(title);
+        heroMyListBtn.classList.add("in-list");
+        heroMyListBtn.innerHTML = '<i class="bi bi-check2"></i> In My List';
+        // Show toast message
+        showToast(`"${title}" added to My List`);
+      }
       updateMyListStorage();
-      heroMyListBtn.innerHTML = myListSet.has(title) ? '<i class="bi bi-check2"></i> In My List' : '<i class="bi bi-plus-lg"></i> My List';
       renderRows(cachedFilms);
     });
   }
@@ -1044,6 +1371,9 @@ async function wireAccountPage() {
   await syncProfilesFromDb(session);
   const { profiles } = loadProfileContext(session);
   syncNavAvatarForUser(session);
+  
+  // Wire notice panel for account page
+  wireDashboardNavigation();
 
   const profile = DISABLE_MAGIC_LINK ? null : await getUserProfile(session.user.id);
   const emailEl = document.querySelector("[data-account-email]");
@@ -1076,19 +1406,18 @@ async function wireAccountPage() {
   const toggleAutoplayBtn = document.querySelector("[data-setting-toggle-autoplay]");
   const cycleLanguageBtn = document.querySelector("[data-setting-cycle-language]");
 
-  const profileNameKey = `profileName:${session.user.email || session.user.id}`;
-  const avatarThemeKey = `profileTheme:${session.user.email || session.user.id}`;
-  const avatarImageKey = `profileAvatar:${session.user.email || session.user.id}`;
-  const profileSettingsKey = `profileSettings:${currentUserKey}:${activeProfileId}`;
-  const savedProfileName = localStorage.getItem(profileNameKey) || profile?.name || session.user.email?.split("@")[0] || "Profile";
+  // Always use the active profile for overview
+  const activeProfileId = localStorage.getItem(getActiveProfileStorageKey(currentUserKey)) || profiles[0]?.id || "default";
+  const activeProfile = profiles.find((p) => p.id === activeProfileId) || profiles[0];
   const themePool = ["theme-1", "theme-2", "theme-3", "theme-4", "theme-5"];
-  const existingTheme = localStorage.getItem(avatarThemeKey);
-  const savedTheme = existingTheme || themePool[Math.floor(Math.random() * themePool.length)];
-  if (!existingTheme) localStorage.setItem(avatarThemeKey, savedTheme);
-
-  const savedAvatar = localStorage.getItem(avatarImageKey) || "Images/batman.jpeg";
+  const avatarThemeKey = `profileTheme:${currentUserKey}:${activeProfileId}`;
+  const avatarImageKey = `profileAvatar:${currentUserKey}:${activeProfileId}`;
+  const profileSettingsKey = `profileSettings:${currentUserKey}:${activeProfileId}`;
+  const savedTheme = localStorage.getItem(avatarThemeKey) || themePool[Math.floor(Math.random() * themePool.length)];
+  if (!localStorage.getItem(avatarThemeKey)) localStorage.setItem(avatarThemeKey, savedTheme);
+  const savedAvatar = localStorage.getItem(avatarImageKey) || activeProfile.avatar || "Images/batman.jpeg";
   const profileSettings = JSON.parse(localStorage.getItem(profileSettingsKey) || "{\"autoplay\":true,\"language\":\"English\"}");
-  if (profileNameInput) profileNameInput.value = savedProfileName;
+  if (profileNameInput) profileNameInput.value = activeProfile.name || "Profile";
   if (profileAvatar) {
     profileAvatar.classList.remove("theme-1", "theme-2", "theme-3", "theme-4", "theme-5");
     profileAvatar.classList.add(savedTheme);
@@ -1110,23 +1439,38 @@ async function wireAccountPage() {
     if (autoplayLabel) autoplayLabel.textContent = profileSettings.autoplay ? "On" : "Off";
   });
   cycleLanguageBtn?.addEventListener("click", () => {
-    const langs = ["English", "Filipino", "Spanish"];
-    const idx = langs.indexOf(profileSettings.language || "English");
-    profileSettings.language = langs[(idx + 1) % langs.length];
+    const langs = [
+      { code: "en", name: "English" },
+      { code: "fil", name: "Filipino" },
+      { code: "es", name: "Spanish" }
+    ];
+    const currentLang = profileSettings.language || "English";
+    const idx = langs.findIndex(l => l.name === currentLang);
+    const nextLang = langs[(idx + 1) % langs.length];
+    profileSettings.language = nextLang.name;
     localStorage.setItem(profileSettingsKey, JSON.stringify(profileSettings));
-    if (languageLabel) languageLabel.textContent = profileSettings.language;
+    if (languageLabel) languageLabel.textContent = nextLang.name;
+    // Sync with main language picker
+    localStorage.setItem("ufilmsLang", nextLang.code);
+    applyTranslations(nextLang.code);
+    // Update the main language picker's current label
+    const mainCurrentLabel = document.querySelector("[data-lang-current]");
+    if (mainCurrentLabel) mainCurrentLabel.textContent = nextLang.name;
   });
 
   const renderProfileSwitcher = () => {
     if (!profileSwitcher) return;
     const currentProfiles = getProfiles(currentUserKey);
-    profileSwitcher.innerHTML = currentProfiles.map((p) => `
-      <button class="avatar-choice ${p.id === activeProfileId ? "is-active" : ""}" data-switch-profile="${p.id}" title="${p.name}">
+    profileSwitcher.innerHTML = currentProfiles.map((p, index) => `
+      <div class="profile-switch-item ${p.id === activeProfileId ? "is-active" : ""}" data-switch-profile="${p.id}">
         <img src="${p.avatar || "Images/batman.jpeg"}" alt="${p.name}">
-      </button>
+        ${index === 0 ? '<span class="main-badge">Main</span>' : ''}
+        <button class="delete-profile-btn" data-delete-profile="${p.id}" title="Delete profile">&times;</button>
+      </div>
     `).join("");
     profileSwitcher.querySelectorAll("[data-switch-profile]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
+      btn.addEventListener("click", async (e) => {
+        if (e.target.closest("[data-delete-profile]")) return;
         const id = btn.dataset.switchProfile;
         localStorage.setItem(getActiveProfileStorageKey(currentUserKey), id || "default");
         try {
@@ -1134,6 +1478,32 @@ async function wireAccountPage() {
           await supabaseClient.from("user_profiles_profiles").update({ is_active: true }).eq("user_id", session.user.id).eq("id", id || "");
         } catch (_err) {}
         window.location.reload();
+      });
+    });
+    
+    // Delete profile handler
+    profileSwitcher.querySelectorAll("[data-delete-profile]").forEach((btn) => {
+      btn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        const idToDelete = btn.dataset.deleteProfile;
+        if (idToDelete === "default") {
+          showToast("Cannot delete the main profile");
+          return;
+        }
+        if (!confirm("Are you sure you want to delete this profile?")) return;
+        
+        const currentProfiles = getProfiles(currentUserKey);
+        const filteredProfiles = currentProfiles.filter(p => p.id !== idToDelete);
+        saveProfiles(currentUserKey, filteredProfiles);
+        
+        // If deleting active profile, switch to default
+        const activeId = localStorage.getItem(getActiveProfileStorageKey(currentUserKey));
+        if (activeId === idToDelete) {
+          localStorage.setItem(getActiveProfileStorageKey(currentUserKey), "default");
+        }
+        
+        showToast("Profile deleted");
+        renderProfileSwitcher();
       });
     });
   };
@@ -1169,9 +1539,34 @@ async function wireAccountPage() {
         if (profileNameMsg) profileNameMsg.textContent = "Profile name cannot be empty.";
         return;
       }
-      localStorage.setItem(profileNameKey, value);
-      if (profileNameMsg) profileNameMsg.textContent = "Profile name saved.";
-
+      // Update the active profile's name and avatar in the array
+      const currentProfiles = getProfiles(currentUserKey);
+      const activeProfileId = localStorage.getItem(getActiveProfileStorageKey(currentUserKey)) || "default";
+      const profileIndex = currentProfiles.findIndex(p => p.id === activeProfileId);
+      if (profileIndex !== -1) {
+        currentProfiles[profileIndex].name = value;
+        currentProfiles[profileIndex].avatar = selectedAvatar;
+        saveProfiles(currentUserKey, currentProfiles);
+        if (profileNameInput) profileNameInput.value = value;
+        if (profileAvatarImg) profileAvatarImg.src = selectedAvatar;
+        if (profileNameMsg) profileNameMsg.textContent = "Profile name and avatar saved.";
+        localStorage.setItem(avatarImageKey, selectedAvatar);
+        // Also update the nav avatar key for sidebar sync
+        const navAvatarKey = `profileAvatar:${session.user.email || session.user.id}`;
+        localStorage.setItem(navAvatarKey, selectedAvatar);
+        // Update sidebar avatars immediately
+        document.querySelectorAll("[data-nav-avatar]").forEach((img) => {
+          img.src = selectedAvatar;
+        });
+        renderProfileSwitcher();
+        
+        // Refresh comments section to show new avatar in all comments
+        if (typeof refreshComments === 'function') {
+          try { refreshComments(); } catch {}
+        } else if (typeof loadComments === 'function') {
+          try { loadComments(); } catch {}
+        }
+      }
       // Optional DB save when real auth is enabled.
       if (!DISABLE_MAGIC_LINK) {
         try {
@@ -1185,6 +1580,16 @@ async function wireAccountPage() {
       }
     });
   }
+
+  // Track selected avatar but only update visually and in storage on Save
+  let selectedAvatar = savedAvatar;
+  avatarChoices.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectedAvatar = btn.dataset.avatarChoice || "Images/batman.jpeg";
+      avatarChoices.forEach((b) => b.classList.toggle("is-active", b === btn));
+      if (profileNameMsg) profileNameMsg.textContent = "Avatar selected. Click Save to apply.";
+    });
+  });
 
   themeButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1205,7 +1610,33 @@ async function wireAccountPage() {
       localStorage.setItem(avatarImageKey, picked);
       if (profileAvatarImg) profileAvatarImg.src = picked;
       avatarChoices.forEach((b) => b.classList.toggle("is-active", b === btn));
+      // Update the avatar in the active profile object
+      const currentProfiles = getProfiles(currentUserKey);
+      const activeProfileId = localStorage.getItem(getActiveProfileStorageKey(currentUserKey)) || "default";
+      const profileIndex = currentProfiles.findIndex(p => p.id === activeProfileId);
+      if (profileIndex !== -1) {
+        currentProfiles[profileIndex].avatar = picked;
+        saveProfiles(currentUserKey, currentProfiles);
+        renderProfileSwitcher();
+      }
+      // Also update the nav avatar key for sidebar sync
+      const navAvatarKey = `profileAvatar:${session.user.email || session.user.id}`;
+      localStorage.setItem(navAvatarKey, picked);
+      // Update sidebar avatars immediately
+      document.querySelectorAll("[data-nav-avatar]").forEach((img) => {
+        img.src = picked;
+      });
       if (profileNameMsg) profileNameMsg.textContent = "Avatar updated.";
+
+      // --- NEW: Reload comments if on a comment-enabled page ---
+      const page = getPage();
+      if (page === "watch" || page === "dashboard" || page === "content") {
+        if (typeof loadComments === "function") {
+          setTimeout(() => { try { loadComments(); } catch {} }, 200);
+        } else if (typeof refreshComments === "function") {
+          setTimeout(() => { try { refreshComments(); } catch {} }, 200);
+        }
+      }
     });
   });
   if (emailEl) emailEl.textContent = session.user.email || "-";
@@ -1326,6 +1757,7 @@ async function wireWatchPage() {
 
   const params = new URLSearchParams(window.location.search);
   const title = params.get("title") || "Featured Film";
+  const titleNormalized = title.toLowerCase().trim(); // Normalize title for consistent DB operations
   const poster = params.get("poster") || "https://images.unsplash.com/photo-1489599099827-2e6bad219ff7?w=900";
   const videoFromParams = params.get("video") || "";
   const titleEl = document.querySelector("[data-watch-title]");
@@ -1370,6 +1802,7 @@ async function wireWatchPage() {
   }
 
   settingsBtn?.addEventListener("click", () => settingsMenu?.classList.toggle("hidden"));
+  
   speedSelect?.addEventListener("change", () => {
     if (videoEl) videoEl.playbackRate = Number(speedSelect.value || "1");
   });
@@ -1397,11 +1830,49 @@ async function wireWatchPage() {
   const voteButtons = document.querySelectorAll("[data-vote]");
   voteButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
+      const voteType = btn.dataset.vote;
+      const isLike = voteType === "like";
+      const activeClass = isLike ? "active-like" : "active-dislike";
+      const otherActiveClass = isLike ? "active-dislike" : "active-like";
+      
+      // Check if this button is already active
+      const isCurrentlyActive = btn.classList.contains(activeClass);
+      
+      // Remove both active states first
       voteButtons.forEach((b) => b.classList.remove("active-like", "active-dislike"));
-      if (btn.dataset.vote === "like") btn.classList.add("active-like");
-      if (btn.dataset.vote === "dislike") btn.classList.add("active-dislike");
+      
+      // If it wasn't already active, activate it; otherwise toggle off (undo)
+      if (!isCurrentlyActive) {
+        btn.classList.add(activeClass);
+      }
     });
   });
+
+  // My List button on watch page
+  const watchMyListBtn = document.querySelector(".watch-main .btn-mylist");
+  if (watchMyListBtn) {
+    // Initialize button state based on whether title is in My List
+    if (myListSet.has(title)) {
+      watchMyListBtn.classList.add("in-list");
+      watchMyListBtn.innerHTML = '<i class="bi bi-check2"></i> In My List';
+    }
+    
+    watchMyListBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (myListSet.has(title)) {
+        myListSet.delete(title);
+        watchMyListBtn.classList.remove("in-list");
+        watchMyListBtn.innerHTML = '<i class="bi bi-plus-lg"></i> My List';
+        showToast(`"${title}" removed from My List`);
+      } else {
+        myListSet.add(title);
+        watchMyListBtn.classList.add("in-list");
+        watchMyListBtn.innerHTML = '<i class="bi bi-check2"></i> In My List';
+        showToast(`"${title}" added to My List`);
+      }
+      updateMyListStorage();
+    });
+  }
 
   if (watermarkBox) {
     watermarkBox.style.opacity = "0.42";
@@ -1428,24 +1899,7 @@ async function wireWatchPage() {
     window.addEventListener("beforeunload", () => window.clearInterval(watermarkTimer), { once: true });
   }
 
-  videoEl?.addEventListener("dblclick", async () => {
-    if (playerFrame?.requestFullscreen) {
-      try { await playerFrame.requestFullscreen(); } catch (_err) {}
-    }
-  });
-
-  const forceFrameFullscreen = async () => {
-    if (!playerFrame || !videoEl) return;
-    const fullEl = document.fullscreenElement;
-    if (fullEl === videoEl && document.exitFullscreen) {
-      try {
-        await document.exitFullscreen();
-        if (playerFrame.requestFullscreen) await playerFrame.requestFullscreen();
-      } catch (_err) {}
-    }
-  };
-  document.addEventListener("fullscreenchange", forceFrameFullscreen);
-  document.addEventListener("webkitfullscreenchange", forceFrameFullscreen);
+  // Fullscreen handling removed - was causing "API can only be initiated by a user gesture" error
 
   // No intrusive recording prompt popups.
 
@@ -1505,12 +1959,500 @@ async function wireWatchPage() {
       card.addEventListener("click", () => goWatch(card.dataset.title || "", card.dataset.poster || "", card.dataset.video || ""));
     });
   }
+
+  // === COMMENTS SECTION ===
+  const commentsSection = document.querySelector("[data-comments-section]");
+  const commentForm = document.querySelector("[data-comment-form]");
+  const commentTextarea = document.querySelector("[data-comment-textarea]");
+  const commentsList = document.querySelector("[data-comments-list]");
+  const commentCount = document.querySelector("[data-comment-count]");
+  const commentUserAvatar = document.querySelector("[data-comment-user-avatar]");
+  
+  // Reply form elements
+  const replyFormWrapper = document.querySelector("[data-reply-form-wrapper]");
+  const replyForm = document.querySelector("[data-reply-form]");
+  const replyTextarea = document.querySelector("[data-reply-textarea]");
+  const replyUserAvatar = document.querySelector("[data-reply-user-avatar]");
+  const replyToName = document.querySelector("[data-reply-to-name]");
+  const cancelReplyBtn = document.querySelector("[data-cancel-reply]");
+
+  // Edit form elements
+  const editFormWrapper = document.querySelector("[data-edit-form-wrapper]");
+  const editForm = document.querySelector("[data-edit-form]");
+  const editTextarea = document.querySelector("[data-edit-textarea]");
+  const editUserAvatar = document.querySelector("[data-edit-user-avatar]");
+  const cancelEditBtn = document.querySelector("[data-cancel-edit]");
+
+  // Load user's avatar for main comment form
+  const profiles = getProfiles(currentUserKey);
+  const activeProfile = profiles.find((p) => p.id === activeProfileId);
+  if (commentUserAvatar && activeProfile?.avatar) {
+    commentUserAvatar.src = activeProfile.avatar;
+  }
+  if (replyUserAvatar && activeProfile?.avatar) {
+    replyUserAvatar.src = activeProfile.avatar;
+  }
+  if (editUserAvatar && activeProfile?.avatar) {
+    editUserAvatar.src = activeProfile.avatar;
+  }
+
+  // Fetch and display comments for this film
+  async function loadComments() {
+    if (!commentsList) return;
+    try {
+      console.log("Loading comments for film:", titleNormalized);
+      
+      // Use case-insensitive search for film_title
+      const { data: comments, error } = await supabaseClient
+        .from("film_comments")
+        .select("*")
+        .ilike("film_title", titleNormalized)
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.error("Error loading comments:", error);
+        throw error;
+      }
+
+      console.log("Loaded comments:", comments);
+
+      if (commentCount) {
+        commentCount.textContent = `(${comments?.length || 0})`;
+      }
+
+      if (!comments || comments.length === 0) {
+        commentsList.innerHTML = '<p class="no-comments">No comments yet. Be the first to comment!</p>';
+        return;
+      }
+
+      const currentUserEmail = session?.user?.email || localStorage.getItem("devSession") ? JSON.parse(localStorage.getItem("devSession") || "{}")?.user?.email : null;
+      // Get current user ID for ownership check - use null in dev mode, user.id in real auth
+      const currentUserId = DISABLE_MAGIC_LINK ? null : session?.user?.id;
+      const isOwnComment = (comment) => {
+        // Check user_id first (null in dev mode), then fallback to user_email for ownership
+        if (comment.user_id === currentUserId) return true;
+        if (comment.user_email === currentUserEmail) return true;
+        return false;
+      };
+
+      // Helper to get avatar for a comment - always use current avatar for current user
+      const getAvatarForComment = (comment) => {
+        const currentUserEmail = session?.user?.email || "";
+        const commentEmail = comment.user_email || "";
+        
+        // If this comment belongs to the current logged-in user, always use current avatar
+        if (commentEmail.toLowerCase() === currentUserEmail.toLowerCase()) {
+          const userKey = currentUserEmail.replace('@', '_at_').toLowerCase();
+          const activeId = localStorage.getItem(getActiveProfileStorageKey(userKey));
+          const avatarImageKey = `profileAvatar:${userKey}:${activeId}`;
+          const currentAvatar = localStorage.getItem(avatarImageKey);
+          if (currentAvatar) return currentAvatar;
+          
+          // Try profiles
+          const profiles = getProfiles(userKey);
+          const activeProfile = profiles.find((p) => p.id === activeId);
+          if (activeProfile?.avatar) return activeProfile.avatar;
+        }
+        
+        // For other users, use the avatar saved with the comment (from user_avatar field)
+        if (comment.user_avatar) {
+          return comment.user_avatar;
+        }
+        
+        // Fallback to default avatar
+        return "Images/batman.jpeg";
+      };
+
+      const mainComments = comments.filter(c => !c.reply_to);
+      const replies = comments.filter(c => c.reply_to);
+
+      commentsList.innerHTML = mainComments.map((comment) => {
+        const date = new Date(comment.created_at).toLocaleDateString("en-US", {
+          year: "numeric", month: "short", day: "numeric"
+        });
+        const isOwner = isOwnComment(comment);
+        const commentAvatar = getAvatarForComment(comment);
+
+        const commentReplies = replies.filter(r => r.reply_to === comment.id);
+
+        return `
+          <article class="comment-item" data-comment-id="${comment.id}">
+            <img class="comment-avatar" src="${commentAvatar}" alt="${comment.profile_name || comment.user_name || "User"}">
+            <div class="comment-content">
+              <div class="comment-header">
+                <span class="comment-author">${comment.profile_name || comment.user_name || "Anonymous"}</span>
+                <span class="comment-date">${date}</span>
+                <div class="comment-actions" style="margin-left: auto; display: flex; gap: 8px;">
+                  ${isOwner ? `
+                    <button class="comment-edit-btn" data-edit-comment="${comment.id}" style="background: none; border: none; color: #888; cursor: pointer; padding: 4px 8px; border-radius: 4px; transition: all 0.2s;"><i class="bi bi-pencil"></i></button>
+                    <button class="comment-delete-btn" data-delete-comment="${comment.id}" style="background: none; border: none; color: #e50914; cursor: pointer; padding: 4px 8px; border-radius: 4px; transition: all 0.2s;"><i class="bi bi-trash"></i></button>
+                  ` : ''}
+                  ${!isOwner ? `<button class="comment-reply-btn" data-reply-to="${comment.id}" data-reply-name="${comment.profile_name || comment.user_name || 'User'}" style="background: #e50914; border: none; color: white; cursor: pointer; padding: 4px 12px; border-radius: 4px; font-size: 12px; font-weight: 600;"><i class="bi bi-reply"></i> Reply</button>` : ''}
+                </div>
+              </div>
+              <p class="comment-text" id="comment-text-${comment.id}">${escapeHtml(comment.comment_text || '')}</p>
+              ${commentReplies.length > 0 ? `
+                <div class="comment-replies" style="margin-top: 12px; padding-left: 20px; border-left: 2px solid #e50914;">
+                  ${commentReplies.map(reply => {
+                    const replyDate = new Date(reply.created_at).toLocaleDateString("en-US", {
+                      year: "numeric", month: "short", day: "numeric"
+                    });
+                    const replyIsOwner = isOwnComment(reply);
+                    const replyAvatar = getAvatarForComment(reply);
+                    return `
+                      <article class="comment-item reply-item" data-comment-id="${reply.id}" style="margin-top: 8px; padding: 8px 0;">
+                        <img class="comment-avatar" src="${replyAvatar}" alt="${reply.profile_name || reply.user_name || "User"}" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover;">
+                        <div class="comment-content">
+                          <div class="comment-header">
+                            <span class="comment-author">${reply.profile_name || reply.user_name || "Anonymous"}</span>
+                            <span class="comment-date">${replyDate}</span>
+                            <div class="comment-actions" style="margin-left: auto; display: flex; gap: 8px;">
+                              ${replyIsOwner ? `
+                                <button class="comment-edit-btn" data-edit-comment="${reply.id}" style="background: none; border: none; color: #888; cursor: pointer; padding: 4px 8px; border-radius: 4px;"><i class="bi bi-pencil"></i></button>
+                                <button class="comment-delete-btn" data-delete-comment="${reply.id}" style="background: none; border: none; color: #e50914; cursor: pointer; padding: 4px 8px; border-radius: 4px;"><i class="bi bi-trash"></i></button>
+                              ` : ''}
+                            </div>
+                          </div>
+                          <p class="comment-text" id="comment-text-${reply.id}">${escapeHtml(reply.comment_text || '')}</p>
+                        </div>
+                      </article>
+                    `;
+                  }).join('')}
+                </div>
+              ` : ''}
+            </div>
+          </article>
+        `;
+      }).join("");
+      // Wire up edit, delete, and reply buttons after rendering
+      // Edit - show edit form instead of filling main textarea
+      commentsList.querySelectorAll('.comment-edit-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const commentId = btn.getAttribute('data-edit-comment');
+          const commentTextElem = document.getElementById('comment-text-' + commentId);
+          if (commentTextElem && editTextarea) {
+            // Show edit form
+            if (editFormWrapper) {
+              editFormWrapper.style.display = 'block';
+              editFormWrapper.classList.remove('hidden');
+            }
+            editTextarea.value = commentTextElem.textContent;
+            editTextarea.dataset.editingId = commentId;
+            editTextarea.focus();
+            
+            // Hide reply form if open
+            if (replyFormWrapper) {
+              replyFormWrapper.style.display = 'none';
+              replyFormWrapper.classList.add('hidden');
+            }
+          }
+        });
+      });
+      // Delete
+      commentsList.querySelectorAll('.comment-delete-btn').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          const commentId = btn.getAttribute('data-delete-comment');
+          if (confirm('Delete this comment?')) {
+            try {
+              await deleteComment(commentId);
+              showToast('Comment deleted');
+              loadComments();
+            } catch (err) {
+              showToast('Error deleting comment');
+            }
+          }
+        });
+      });
+      // Reply - show reply form instead of filling main textarea
+      commentsList.querySelectorAll('.comment-reply-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const commentId = btn.getAttribute('data-reply-to');
+          const replyName = btn.getAttribute('data-reply-name');
+          
+          // Show reply form
+          if (replyFormWrapper) {
+            replyFormWrapper.style.display = 'block';
+            replyFormWrapper.classList.remove('hidden');
+          }
+          if (replyToName) {
+            replyToName.textContent = replyName;
+          }
+          if (replyTextarea) {
+            replyTextarea.value = '';
+            replyTextarea.dataset.replyTo = commentId;
+            replyTextarea.focus();
+          }
+          
+          // Clear main textarea reply state
+          if (commentTextarea) {
+            delete commentTextarea.dataset.replyTo;
+          }
+        });
+      });
+    } catch (err) {
+      console.error("Error loading comments:", err.message);
+    }
+  }
+
+  // Handle new comment submission
+  if (commentForm) {
+    commentForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const commentText = (commentTextarea?.value || "").trim();
+      if (!commentText) {
+        alert("Please write a comment first.");
+        return;
+      }
+
+      try {
+        // Get current user properly (supports both real Supabase auth and dev session)
+        const user = await getCurrentUser();
+        if (!user) {
+          alert("Please log in to comment.");
+          return;
+        }
+
+        // Get active profile for avatar and name
+        const profiles = getProfiles(currentUserKey);
+        const activeProfile = profiles.find((p) => p.id === activeProfileId);
+        const profileName = activeProfile?.name || user.email.split('@')[0];
+        const profileAvatar = activeProfile?.avatar || "Images/avatar-boy.svg";
+
+// In dev mode, use email as userId (string) for ownership check; in prod mode, use UUID
+        const userId = DISABLE_MAGIC_LINK ? null : user.id;
+
+        // Check if this is a reply
+        const replyTo = commentTextarea?.dataset?.replyTo || null;
+
+
+        // Prevent posting reply as main comment
+        const mentionMatch = commentText.match(/^@(\w+)/);
+        if (!replyTo && mentionMatch) {
+          alert("You can only use @mention as a reply to a comment. Click 'Reply' on a comment to use this feature.");
+          return;
+        }
+        if (replyTo && !commentText.replace(/^@\w+/, '').trim()) {
+          alert("Please write a reply message.");
+          return;
+        }
+
+        // If replyTo is set, only allow as reply
+        if (replyTo) {
+          const { data: insertData, error: insertError } = await supabaseClient.from("film_comments").insert({
+            film_title: titleNormalized,
+            user_id: userId,
+            user_email: user.email,
+            account_name: profileName,
+            profile_name: profileName,
+            user_avatar: activeProfile?.avatar || "Images/batman.jpeg",
+            comment_text: commentText,
+            reply_to: replyTo
+          });
+          
+          if (insertError) {
+            console.error("Comment insert error:", insertError);
+            throw new Error(insertError.message);
+          }
+          console.log("Comment posted successfully:", insertData);
+        } else {
+          // Only allow as main comment if not a reply and does not start with @mention
+          const { data: insertData, error: insertError } = await supabaseClient.from("film_comments").insert({
+            film_title: titleNormalized,
+            user_id: userId,
+            user_email: user.email,
+            account_name: profileName,
+            profile_name: profileName,
+            user_avatar: activeProfile?.avatar || "Images/batman.jpeg",
+            comment_text: commentText,
+            reply_to: null
+          });
+          
+          if (insertError) {
+            console.error("Comment insert error:", insertError);
+            throw new Error(insertError.message);
+          }
+          console.log("Comment posted successfully:", insertData);
+        }
+
+        commentTextarea.value = "";
+        if (commentTextarea.dataset.replyTo) {
+          delete commentTextarea.dataset.replyTo;
+        }
+        showToast('Comment posted!');
+        // Add small delay to ensure data is committed to database
+        setTimeout(() => {
+          loadComments();
+        }, 500);
+      } catch (err) {
+        alert("Failed to post comment: " + err.message);
+        console.error("Full error:", err);
+      }
+    });
+  }
+
+  // Handle reply form submission
+  if (replyForm) {
+    replyForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const replyText = (replyTextarea?.value || "").trim();
+      if (!replyText) {
+        alert("Please write a reply first.");
+        return;
+      }
+
+      try {
+        const user = await getCurrentUser();
+        if (!user) {
+          alert("Please log in to reply.");
+          return;
+        }
+
+        const profiles = getProfiles(currentUserKey);
+        const activeProfile = profiles.find((p) => p.id === activeProfileId);
+        const profileName = activeProfile?.name || user.email.split('@')[0];
+        const userId = DISABLE_MAGIC_LINK ? null : user.id;
+        const replyTo = replyTextarea?.dataset?.replyTo || null;
+
+        if (!replyTo) {
+          alert("No comment selected for reply.");
+          return;
+        }
+
+        const { data: insertData, error: insertError } = await supabaseClient.from("film_comments").insert({
+          film_title: titleNormalized,
+          user_id: userId,
+          user_email: user.email,
+          account_name: profileName,
+          profile_name: profileName,
+          user_avatar: activeProfile?.avatar || "Images/batman.jpeg",
+          comment_text: replyText,
+          reply_to: replyTo
+        });
+
+        // Only show error if there's a real error, not just empty data
+        if (insertError) {
+          console.error("Reply insert error:", insertError);
+          throw new Error(insertError.message);
+        }
+        console.log("Reply posted successfully:", insertData);
+
+        // Clear and hide reply form
+        replyTextarea.value = "";
+        delete replyTextarea.dataset.replyTo;
+        if (replyFormWrapper) {
+          replyFormWrapper.style.display = 'none';
+          replyFormWrapper.classList.add('hidden');
+        }
+        
+        showToast('Reply posted!');
+        // Add small delay to ensure data is committed to database
+        setTimeout(() => {
+          loadComments();
+        }, 500);
+      } catch (err) {
+        alert("Failed to post reply: " + err.message);
+        console.error("Full error:", err);
+      }
+    });
+
+    // Cancel reply button
+    cancelReplyBtn?.addEventListener('click', () => {
+      if (replyTextarea) {
+        replyTextarea.value = "";
+        delete replyTextarea.dataset.replyTo;
+      }
+      if (replyFormWrapper) {
+        replyFormWrapper.style.display = 'none';
+        replyFormWrapper.classList.add('hidden');
+      }
+    });
+  }
+
+  // Handle edit form submission
+  if (editForm) {
+    editForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const editText = (editTextarea?.value || "").trim();
+      if (!editText) {
+        alert("Please write a comment first.");
+        return;
+      }
+
+      try {
+        const user = await getCurrentUser();
+        if (!user) {
+          alert("Please log in to edit.");
+          return;
+        }
+
+        const editingId = editTextarea?.dataset?.editingId || null;
+        if (!editingId) {
+          alert("No comment selected for editing.");
+          return;
+        }
+
+        await updateComment(editingId, editText);
+
+        // Clear and hide edit form
+        editTextarea.value = "";
+        delete editTextarea.dataset.editingId;
+        if (editFormWrapper) {
+          editFormWrapper.style.display = 'none';
+          editFormWrapper.classList.add('hidden');
+        }
+        
+        showToast('Comment updated!');
+        loadComments();
+      } catch (err) {
+        alert("Failed to update comment: " + err.message);
+      }
+    });
+
+    // Cancel edit button
+    cancelEditBtn?.addEventListener('click', () => {
+      if (editTextarea) {
+        editTextarea.value = "";
+        delete editTextarea.dataset.editingId;
+      }
+      if (editFormWrapper) {
+        editFormWrapper.style.display = 'none';
+        editFormWrapper.classList.add('hidden');
+      }
+    });
+  }
+
+  // Initial load
+  loadComments();
 }
 
 function wireCommonButtons() {
   const infoBtn = document.querySelector(".btn-info");
   if (infoBtn) {
-    infoBtn.addEventListener("click", () => alert("Title info: Skyline Protocol (Action/Thriller)."));
+    infoBtn.addEventListener("click", (e) => {
+      e.stopPropagation(); // Prevent click from bubbling to hero section
+      const page = getPage();
+      let title = "Movie Info";
+      let description = "No description available.";
+      
+      if (page === "watch") {
+        // Watch page - get from data attributes
+        title = document.querySelector("[data-watch-title-main]")?.textContent || "Movie Info";
+        description = document.querySelector("[data-watch-description]")?.textContent || "No description available.";
+      } else if (page === "dashboard" || page === "home" || page === "content") {
+        // Dashboard/Home page - get from featured hero
+        const featured = document.querySelector("[data-watch-featured]");
+        if (featured) {
+          title = featured.dataset.title || "Movie Info";
+          // Try to get description from hero-copy element
+          const heroCopy = featured.querySelector(".hero-copy");
+          if (heroCopy) {
+            description = heroCopy.textContent || "No description available.";
+          }
+        }
+      }
+      
+      showMovieInfo(title, description);
+    });
   }
   const navItems = document.querySelectorAll(".nav-item");
   navItems.forEach((item) => item.addEventListener("click", () => {
@@ -1530,10 +2472,402 @@ document.addEventListener("DOMContentLoaded", async () => {
     wireCursorGlow();
     wireHomeThreeScene();
     wireSectionMotion();
+    // Load trending movies from database (same as dashboard)
+    await loadTrendingMovies();
   }
   if (page === "verify") wireVerifyPage();
   if (page === "plan") await wirePlanPage();
   if (page === "content") await wireContentPage();
-  if (page === "watch") await wireWatchPage();
+  if (page === "watch") {
+    await wireWatchPage();
+  }
   if (page === "account") await wireAccountPage();
 });
+
+// --- COMMENT SYSTEM LOGIC ---
+// Define getCurrentUser globally BEFORE wireWatchPage runs
+window.getCurrentUser = async function getCurrentUser() {
+  // Try real Supabase auth first
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  if (user) return user;
+  
+  // Fall back to dev session for development
+  if (DISABLE_MAGIC_LINK) {
+    const devSession = JSON.parse(localStorage.getItem("devSession") || "null");
+    if (devSession?.user) {
+      return devSession.user;
+    }
+  }
+  return null;
+}
+
+function getCurrentFilmTitle() {
+  const url = new URL(window.location.href);
+  return url.searchParams.get("title") || document.querySelector('[data-watch-title-main]')?.textContent?.trim() || "Unknown";
+}
+
+// Helper function to make direct API calls to Supabase
+async function supabaseFetch(endpoint, options = {}) {
+  const url = `${SUPABASE_URL}/rest/v1/${endpoint}`;
+  const headers = {
+    'apikey': SUPABASE_ANON_KEY,
+    'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+    'Content-Type': 'application/json',
+    'Prefer': options.prefer || 'return=minimal',
+    ...options.headers
+  };
+  
+  const response = await fetch(url, {
+    method: options.method || 'GET',
+    headers,
+    body: options.body ? JSON.stringify(options.body) : undefined
+  });
+  
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(error);
+  }
+  
+  const contentType = response.headers.get('content-type');
+  if (contentType && contentType.includes('application/json')) {
+    return response.json();
+  }
+  return null;
+}
+
+async function fetchComments(filmTitle) {
+  try {
+    const data = await supabaseFetch(
+      `film_comments?film_title=eq.${encodeURIComponent(filmTitle)}&order=created_at.desc`,
+      { method: 'GET' }
+    );
+    return data || [];
+  } catch (err) {
+    console.error('Fetch comments error:', err);
+    return [];
+  }
+}
+
+async function postComment(filmTitle, commentText, replyTo = null) {
+  // Try real Supabase auth first
+  let { data: { user } } = await supabaseClient.auth.getUser();
+  
+  // Fall back to dev session for development
+  if (!user && DISABLE_MAGIC_LINK) {
+    const devSession = JSON.parse(localStorage.getItem("devSession") || "null");
+    if (devSession?.user) {
+      user = devSession.user;
+    }
+  }
+  
+  if (!user) throw new Error('You must be logged in to comment.');
+  
+  // Get active profile for name - ALWAYS use profile name, never email
+  const userKey = user.email.replace('@', '_at_').toLowerCase();
+  const profiles = getProfiles(userKey);
+  const activeProfileId = localStorage.getItem(getActiveProfileStorageKey(userKey));
+  const activeProfile = profiles.find((p) => p.id === activeProfileId);
+  const profileName = activeProfile?.name || user.email.split('@')[0];
+  
+  // Use null for user_id in dev mode to avoid UUID error
+  const userId = DISABLE_MAGIC_LINK ? null : user.id;
+  
+  // Get current avatar
+  const avatarImageKey = `profileAvatar:${userKey}:${activeProfileId}`;
+  const currentAvatar = localStorage.getItem(avatarImageKey) || activeProfile?.avatar || "Images/batman.jpeg";
+  
+  try {
+    const { data, error } = await supabaseClient.from("film_comments").insert({
+      film_title: filmTitle,
+      user_id: userId,
+      user_email: user.email,
+      account_name: profileName,
+      profile_name: profileName,
+      user_avatar: currentAvatar,
+      comment_text: commentText,
+      reply_to: replyTo
+    });
+    
+    // Only throw error if there's an actual error, not just empty data
+    if (error) {
+      console.error('Post comment error:', error);
+      throw new Error(error.message);
+    }
+  } catch (err) {
+    // Re-throw if it's our custom error, otherwise suppress minor errors
+    if (err.message && err.message.includes('Post comment error')) {
+      throw err;
+    }
+    // Don't throw for other errors - comment might have posted successfully
+    console.log('Comment submission attempted:', err.message);
+  }
+}
+
+async function updateComment(commentId, newText) {
+  // Try real Supabase auth first
+  let { data: { user } } = await supabaseClient.auth.getUser();
+  
+  // Fall back to dev session for development
+  if (!user && DISABLE_MAGIC_LINK) {
+    const devSession = JSON.parse(localStorage.getItem("devSession") || "null");
+    if (devSession?.user) {
+      user = devSession.user;
+    }
+  }
+  
+  if (!user) throw new Error('You must be logged in to comment.');
+  
+  try {
+    await supabaseFetch(`film_comments?id=eq.${commentId}`, {
+      method: 'PATCH',
+      body: { comment_text: newText }
+    });
+  } catch (err) {
+    console.error('Update comment error:', err);
+    throw new Error(err.message);
+  }
+}
+
+async function deleteComment(commentId) {
+  // Try real Supabase auth first
+  let { data: { user } } = await supabaseClient.auth.getUser();
+  
+  // Fall back to dev session for development
+  if (!user && DISABLE_MAGIC_LINK) {
+    const devSession = JSON.parse(localStorage.getItem("devSession") || "null");
+    if (devSession?.user) {
+      user = devSession.user;
+    }
+  }
+  
+  if (!user) throw new Error('You must be logged in to comment.');
+  
+  try {
+    await supabaseFetch(`film_comments?id=eq.${commentId}`, {
+      method: 'DELETE'
+    });
+  } catch (err) {
+    console.error('Delete comment error:', err);
+    throw new Error(err.message);
+  }
+}
+
+// Helper function to get avatar for any user based on their email
+function getAvatarByUserEmail(userEmail, commentData = null) {
+  if (!userEmail) return "Images/batman.jpeg";
+  
+  // Get current logged-in user's email
+  let currentUserEmail = "";
+  try {
+    const devSession = JSON.parse(localStorage.getItem("devSession") || "null");
+    currentUserEmail = devSession?.user?.email || "";
+  } catch {}
+  
+  // If this comment belongs to the current logged-in user, ALWAYS use current avatar
+  if (userEmail.toLowerCase() === currentUserEmail.toLowerCase()) {
+    const userKey = userEmail.replace('@', '_at_').toLowerCase();
+    const activeId = localStorage.getItem(getActiveProfileStorageKey(userKey));
+    const avatarImageKey = `profileAvatar:${userKey}:${activeId}`;
+    const currentAvatar = localStorage.getItem(avatarImageKey);
+    if (currentAvatar) return currentAvatar;
+    
+    // Try profiles
+    const profiles = getProfiles(userKey);
+    const activeProfile = profiles.find((p) => p.id === activeId);
+    if (activeProfile?.avatar) return activeProfile.avatar;
+  }
+  
+  // For other users, use the avatar saved with the comment (user_avatar field)
+  if (commentData?.user_avatar) {
+    return commentData.user_avatar;
+  }
+  
+  // Fallback to default avatar
+  return "Images/batman.jpeg";
+}
+
+function renderComments(comments, currentUserId) {
+  const list = document.querySelector('[data-comments-list]');
+  const count = document.querySelector('[data-comment-count]');
+  if (!list) return;
+  list.innerHTML = '';
+  if (count) count.textContent = `(${comments.length})`;
+  if (comments.length === 0) {
+    list.innerHTML = '<div class="muted">No comments yet. Be the first!</div>';
+    return;
+  }
+  comments.forEach(comment => {
+    const isOwn = comment.user_id === currentUserId;
+    // Get dynamic avatar based on user's email - pass comment to get user_avatar if available
+    const userEmail = comment.user_email || comment.user_id;
+    const avatarUrl = getAvatarByUserEmail(userEmail, comment);
+    const item = document.createElement('div');
+    item.className = 'comment-item';
+    item.style.cssText = 'padding: 15px; border-bottom: 1px solid #333;';
+    item.innerHTML = `
+      <div class="comment-header" style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+        <img src="${avatarUrl}" class="comment-avatar" alt="avatar" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;">
+        <span class="comment-user" style="font-weight: bold; color: #e50914;">${escapeHtml(comment.profile_name || comment.user_name || comment.user_email || 'User')}</span>
+        <span class="comment-date" style="color: #888; font-size: 12px;">${new Date(comment.created_at).toLocaleString()}</span>
+        ${isOwn ? `<button class="comment-edit-btn" data-edit-id="${comment.id}" style="background: none; border: none; color: #888; cursor: pointer; margin-left: auto;"><i class="bi bi-pencil"></i></button>
+        <button class="comment-delete-btn" data-delete-id="${comment.id}" style="background: none; border: none; color: #888; cursor: pointer;"><i class="bi bi-trash"></i></button>` : ''}
+      </div>
+      <div class="comment-body" data-comment-body="${comment.id}" style="color: #ccc; line-height: 1.5;">${escapeHtml(comment.comment_text || '')}</div>
+    `;
+    list.appendChild(item);
+  });
+}
+
+function wireCommentsSection() {
+  const form = document.querySelector('[data-comment-form]');
+  const textarea = document.querySelector('[data-comment-textarea]');
+  const list = document.querySelector('[data-comments-list]');
+  
+  // Edit form elements
+  const editFormWrapper = document.querySelector("[data-edit-form-wrapper]");
+  const editForm = document.querySelector("[data-edit-form]");
+  const editTextarea = document.querySelector("[data-edit-textarea]");
+  const cancelEditBtn = document.querySelector("[data-cancel-edit]");
+  
+  if (!form || !textarea || !list) {
+    console.log('Comment elements not found');
+    return;
+  }
+  let editingId = null;
+
+  // Helper to get current user (supports both real Supabase auth and dev session)
+  window.getCurrentUser = async function getCurrentUser() {
+    // Try real Supabase auth first
+    const { data: { user } } = await supabaseClient.auth.getUser();
+    if (user) return user;
+    
+    // Fall back to dev session for development
+    if (DISABLE_MAGIC_LINK) {
+      const devSession = JSON.parse(localStorage.getItem("devSession") || "null");
+      if (devSession?.user) {
+        return devSession.user;
+      }
+    }
+    return null;
+  }
+
+  async function refreshComments() {
+    const user = await getCurrentUser();
+    const filmTitle = getCurrentFilmTitle();
+    const comments = await fetchComments(filmTitle);
+    renderComments(comments, user?.id);
+    // Wire edit/delete buttons
+    list.querySelectorAll('.comment-edit-btn').forEach(btn => {
+      btn.addEventListener('click', () => startEdit(btn.dataset.editId));
+    });
+    list.querySelectorAll('.comment-delete-btn').forEach(btn => {
+      btn.addEventListener('click', () => handleDelete(btn.dataset.deleteId));
+    });
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    const text = textarea.value.trim();
+    if (!text) return;
+    
+    const user = await getCurrentUser();
+    if (!user) {
+      showToast('Please log in to comment');
+      return;
+    }
+    
+    try {
+      const filmTitle = getCurrentFilmTitle();
+      await postComment(filmTitle, text);
+      textarea.value = '';
+      showToast('Comment posted!');
+      refreshComments();
+    } catch (err) {
+      showToast('Error posting comment: ' + err.message);
+    }
+  }
+
+  function startEdit(commentId) {
+    const body = list.querySelector(`[data-comment-body="${commentId}"]`);
+    if (!body) return;
+    editingId = commentId;
+    
+    // Show edit form instead of filling main textarea
+    if (editFormWrapper) {
+      editFormWrapper.style.display = 'block';
+      editFormWrapper.classList.remove('hidden');
+    }
+    if (editTextarea) {
+      editTextarea.value = body.textContent;
+      editTextarea.dataset.editingId = commentId;
+      editTextarea.focus();
+    }
+  }
+
+  async function handleDelete(commentId) {
+    if (!confirm('Delete this comment?')) return;
+    try {
+      await deleteComment(commentId);
+      showToast('Comment deleted');
+      refreshComments();
+    } catch (err) {
+      showToast('Error deleting comment');
+    }
+  }
+
+  // Handle edit form submission
+  if (editForm) {
+    editForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const editText = (editTextarea?.value || "").trim();
+      if (!editText) {
+        alert("Please write a comment first.");
+        return;
+      }
+
+      try {
+        const user = await getCurrentUser();
+        if (!user) {
+          alert("Please log in to edit.");
+          return;
+        }
+
+        const editingId = editTextarea?.dataset?.editingId || null;
+        if (!editingId) {
+          alert("No comment selected for editing.");
+          return;
+        }
+
+        await updateComment(editingId, editText);
+
+        // Clear and hide edit form
+        editTextarea.value = "";
+        delete editTextarea.dataset.editingId;
+        if (editFormWrapper) {
+          editFormWrapper.style.display = 'none';
+          editFormWrapper.classList.add('hidden');
+        }
+        
+        showToast('Comment updated!');
+        refreshComments();
+      } catch (err) {
+        alert("Failed to update comment: " + err.message);
+      }
+    });
+
+    // Cancel edit button
+    cancelEditBtn?.addEventListener('click', () => {
+      if (editTextarea) {
+        editTextarea.value = "";
+        delete editTextarea.dataset.editingId;
+      }
+      if (editFormWrapper) {
+        editFormWrapper.style.display = 'none';
+        editFormWrapper.classList.add('hidden');
+      }
+    });
+  }
+
+  form.addEventListener('submit', handleSubmit);
+  refreshComments();
+}

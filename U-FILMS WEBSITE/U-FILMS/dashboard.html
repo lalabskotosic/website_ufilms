@@ -60,20 +60,20 @@
     </div>
   </header>
 
-  <section id="home" class="dash-hero" data-watch-featured data-title="Gentle Giant" data-poster="Images/Gentle.png">
+  <section id="home" class="dash-hero" data-watch-featured data-title="Gentle Giant" data-poster="Images/Gentle.png" style="background: linear-gradient(100deg, rgba(6,10,24,.62), rgba(8,11,26,.32), rgba(9,11,18,.72)), url('Images/Gentle.png') center/cover no-repeat;">
     <div class="container hero-inner">
       <div class="hero-content-wrapper">
         <p class="hero-kicker">U-FILMS ORIGINAL</p>
         <h1>Gentle Giant</h1>
-        <p class="hero-copy">A heartwarming adventure where strength, courage, and friendship grow in the heart of the forest.</p>
+        <p class="hero-copy" data-i18n="heroCopy">A heartwarming adventure where strength, courage, and friendship grow in the heart of the forest.</p>
         <div class="dash-hero-meta">
           <span><i class="bi bi-badge-4k"></i>4K Master</span>
           <span><i class="bi bi-stars"></i>Editor's Pick</span>
           <span><i class="bi bi-clock-history"></i>1h 55m</span>
         </div>
         <div class="featured-buttons">
-          <button class="btn-play"><i class="bi bi-play-fill"></i> Play</button>
-          <button class="btn-mylist"><i class="bi bi-plus-lg"></i> My List</button>
+          <button class="btn-play"><i class="bi bi-play-fill"></i> <span data-i18n="Play">Play</span></button>
+          <button class="btn-mylist"><i class="bi bi-plus-lg"></i> <span data-i18n="My List">My List</span></button>
           <button class="btn-info"><i class="bi bi-info-circle"></i></button>
         </div>
       </div>
@@ -83,7 +83,7 @@
   <main class="dash-main">
     <div class="container-fluid rows-shell">
     <section id="movies" class="dash-row">
-      <div class="row-head"><h2>Popular Now</h2><a href="#">See all</a></div>
+      <div class="row-head"><h2 data-i18n="Popular">Popular Now</h2><a href="#" data-i18n="See all">See all</a></div>
       <div class="row-wrap">
         <button class="row-arrow left" data-row-left="Popular"><i class="bi bi-chevron-left"></i></button>
         <div class="row-track" data-row="Popular"></div>
@@ -92,7 +92,7 @@
     </section>
 
     <section id="series" class="dash-row">
-      <div class="row-head"><h2>Action</h2><a href="#">See all</a></div>
+      <div class="row-head"><h2 data-i18n="Action">Action</h2><a href="#" data-i18n="See all">See all</a></div>
       <div class="row-wrap">
         <button class="row-arrow left" data-row-left="Action"><i class="bi bi-chevron-left"></i></button>
         <div class="row-track" data-row="Action"></div>
@@ -101,7 +101,7 @@
     </section>
 
     <section class="dash-row">
-      <div class="row-head"><h2>Drama</h2><a href="#">See all</a></div>
+      <div class="row-head"><h2 data-i18n="Drama">Drama</h2><a href="#" data-i18n="See all">See all</a></div>
       <div class="row-wrap">
         <button class="row-arrow left" data-row-left="Drama"><i class="bi bi-chevron-left"></i></button>
         <div class="row-track" data-row="Drama"></div>
@@ -110,7 +110,7 @@
     </section>
 
     <section id="new" class="dash-row">
-      <div class="row-head"><h2>Sci-Fi</h2><a href="#">See all</a></div>
+      <div class="row-head"><h2 data-i18n="Sci-Fi">Sci-Fi</h2><a href="#" data-i18n="See all">See all</a></div>
       <div class="row-wrap">
         <button class="row-arrow left" data-row-left="Sci-Fi"><i class="bi bi-chevron-left"></i></button>
         <div class="row-track" data-row="Sci-Fi"></div>
@@ -119,7 +119,7 @@
     </section>
 
     <section class="dash-row">
-      <div class="row-head"><h2>Documentary</h2><a href="#">See all</a></div>
+      <div class="row-head"><h2 data-i18n="Documentary">Documentary</h2><a href="#" data-i18n="See all">See all</a></div>
       <div class="row-wrap">
         <button class="row-arrow left" data-row-left="Documentary"><i class="bi bi-chevron-left"></i></button>
         <div class="row-track" data-row="Documentary"></div>
@@ -128,7 +128,7 @@
     </section>
 
     <section id="mylist" class="dash-row">
-      <div class="row-head"><h2>My List</h2><a href="#">See all</a></div>
+      <div class="row-head"><h2 data-i18n="My List">My List</h2><a href="#" data-i18n="See all">See all</a></div>
       <div class="row-wrap">
         <button class="row-arrow left" data-row-left="My List"><i class="bi bi-chevron-left"></i></button>
         <div class="row-track" data-row="My List"></div>
@@ -183,5 +183,16 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
+  <script>
+    // Force the hero banner to always use the landscape Gentle.png after all scripts run
+    window.addEventListener('DOMContentLoaded', function() {
+      setTimeout(function() {
+        var hero = document.querySelector('.dash-hero');
+        if (hero) {
+          hero.style.background = "linear-gradient(100deg, rgba(6,10,24,.62), rgba(8,11,26,.32), rgba(9,11,18,.72)), url('Images/Gentle.png') center top / cover no-repeat";
+        }
+      }, 1000); // Run after app.js sets its background
+    });
+  </script>
 </body>
 </html>

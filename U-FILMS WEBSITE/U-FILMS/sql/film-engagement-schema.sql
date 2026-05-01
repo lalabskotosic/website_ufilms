@@ -18,6 +18,10 @@ create table if not exists public.film_comments (
   comment_text text not null,
   account_name text not null,
   profile_name text,
+  user_id uuid,
+  user_email text,
+  user_name text,
+  comment text,
   created_at timestamptz not null default now()
 );
 

@@ -76,6 +76,51 @@
           <a href="#" class="watch-inline-link">Where to watch <span data-watch-title-link-2>this title</span></a>
           <a href="#" class="watch-inline-link">More details and similar movies</a>
         </div>
+
+        <!-- Comments Section -->
+        <section class="comments-section" data-comments-section>
+          <h2>Comments <span class="comment-count" data-comment-count>(0)</span></h2>
+          
+          <form class="comment-form" data-comment-form>
+            <div class="comment-input-wrapper">
+              <img class="comment-user-avatar" data-comment-user-avatar src="Images/batman.jpeg" alt="Your avatar">
+              <textarea class="comment-textarea" data-comment-textarea placeholder="Write a comment..." rows="3"></textarea>
+            </div>
+            <button type="submit" class="btn-comment-submit"><i class="bi bi-send"></i> Post Comment</button>
+          </form>
+
+          <!-- Reply Form (hidden by default) -->
+          <div class="reply-form-wrapper hidden" data-reply-form-wrapper style="display: none; margin-top: 12px; padding: 12px; background: #222; border-radius: 8px; border-left: 3px solid #e50914;">
+            <div class="reply-form-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="color: #888; font-size: 13px;">Replying to <strong data-reply-to-name style="color: #fff;"></strong></span>
+              <button type="button" class="cancel-reply-btn" data-cancel-reply style="background: none; border: none; color: #888; cursor: pointer; font-size: 18px;">&times;</button>
+            </div>
+            <form class="reply-form" data-reply-form>
+              <div class="comment-input-wrapper">
+                <img class="comment-user-avatar" data-reply-user-avatar src="Images/batman.jpeg" alt="Your avatar" style="width: 32px; height: 32px;">
+                <textarea class="comment-textarea" data-reply-textarea placeholder="Write a reply..." rows="2"></textarea>
+              </div>
+              <button type="submit" class="btn btn-red btn-reply-submit" style="margin-top: 8px;"><i class="bi bi-reply"></i> Send Reply</button>
+            </form>
+          </div>
+
+          <!-- Edit Form (hidden by default) -->
+          <div class="edit-form-wrapper hidden" data-edit-form-wrapper style="display: none; margin-top: 12px; padding: 12px; background: #222; border-radius: 8px; border-left: 3px solid #888;">
+            <div class="edit-form-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="color: #888; font-size: 13px;">Editing comment</span>
+              <button type="button" class="cancel-edit-btn" data-cancel-edit style="background: none; border: none; color: #888; cursor: pointer; font-size: 18px;">&times;</button>
+            </div>
+            <form class="edit-form" data-edit-form>
+              <div class="comment-input-wrapper">
+                <img class="comment-user-avatar" data-edit-user-avatar src="Images/batman.jpeg" alt="Your avatar" style="width: 32px; height: 32px;">
+                <textarea class="comment-textarea" data-edit-textarea placeholder="Edit your comment..." rows="2"></textarea>
+              </div>
+              <button type="submit" class="btn btn-dark btn-edit-submit" style="margin-top: 8px;"><i class="bi bi-check"></i> Update Comment</button>
+            </form>
+          </div>
+
+          <div class="comments-list" data-comments-list></div>
+        </section>
       </article>
 
       <aside class="watch-side">
@@ -87,5 +132,12 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      if (typeof wireCommentsSection === 'function') {
+        wireCommentsSection();
+      }
+    });
+  </script>
 </body>
 </html>

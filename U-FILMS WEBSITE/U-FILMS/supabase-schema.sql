@@ -62,3 +62,61 @@ drop policy if exists "authenticated can upload films" on public.films;
 create policy "authenticated can upload films"
 on public.films for insert to authenticated
 with check (auth.uid() = created_by);
+
+-- Comments table for film discussions
+create table if not exists public.film_comments (
+  id uuid primary key default gen_random_uuid(),
+  film_title text not null,
+  user_id text, -- Can be UUID (real auth) or email string (dev mode)
+  user_email text,
+  user_name text,
+  user_avatar text,
+  comment text not null,
+  reply_to uuid,
+  created_at timestamptz default now()
+);
+
+alter table public.film_comments enable row level security;
+
+drop policy if exists "everyone can read film comments" on public.film_comments;
+create policy "everyone can read film comments"
+on public.film_comments for select to anon, authenticated
+using (true);
+
+drop policy if exists "anyone can create film comments" on public.film_comments;
+create policy "anyone can create film comments"
+on public.film_comments for insert to anon, authenticated
+with check (true);
+
+drop policy if exists "anyone can delete own film comments" on public.film_comments;
+create policy "anyone can delete own film comments"
+on public.film_comments for delete to anon, authenticated
+using (true);
+
+drop policy if exists "anyone can update own film comments" on public.film_comments;
+create policy "anyone can update own film comments"
+on public.film_comments for update to anon, authenticated
+using (true);
+
+-- Film reactions (likes/dislikes)
+create table if not exists public.film_reactions (
+  id uuid primary key default gen_random_uuid(),
+  film_title text not null,
+  user_id uuid references auth.users(id) on delete cascade,
+  reaction_type text not null check (reaction_type in ('like', 'dislike')),
+  account_name text,
+  profile_name text,
+  created_at timestamptz default now()
+);
+
+alter table public.film_reactions enable row level security;
+
+drop policy if exists "everyone can read film reactions" on public.film_reactions;
+create policy "everyone can read film reactions"
+on public.film_reactions for select to anon, authenticated
+using (true);
+
+drop policy if exists "authenticated can create film reactions" on public.film_reactions;
+create policy "authenticated can create film reactions"
+on public.film_reactions for insert to authenticated
+with check (auth.uid() = user_id);
